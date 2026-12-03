@@ -11,6 +11,21 @@ const SECTIONS: LegalSection[] = [
     ],
   },
   {
+    heading: 'If you hire someone through Kaam',
+    body: [
+      'If you are a household and you hire someone you meet on Kaam, you are the one hiring them, not Kaam. You are responsible for following the laws that apply to you as a household employer.',
+      'Depending on the work, this can include: checking that the person is allowed to work in the United States (Form I-9) where the law requires it; paying at least minimum wage and any overtime owed; following California\'s Domestic Worker Bill of Rights and similar local rules; and paying household employment taxes (see IRS Publication 926).',
+      'You may not refuse, treat differently, or ask about someone because of their citizenship, immigration status, national origin, accent, religion, caste, sex, age, disability, or any other characteristic protected by law, except where the law specifically requires it.',
+      'Kaam does not check anyone\'s right to work, does not give legal or tax advice, and does not take part in hiring or pay. If you are unsure what applies to you, ask a lawyer or tax professional.',
+    ],
+  },
+  {
+    heading: 'If you work for a household',
+    body: [
+      'You agree on your work, pay, and schedule directly with the household. Kaam never charges workers. Only take work you are legally allowed to do, and keep your own record of hours and pay.',
+    ],
+  },
+  {
     heading: 'Your account',
     body: [
       'You need a mobile phone number to use Kaam, and you must be at least 18. Keep your phone secure, since anyone who can receive your codes can sign in as you. One account per person.',
@@ -56,6 +71,6 @@ const SECTIONS: LegalSection[] = [
 
 export default function Terms() {
   return (
-    <LegalScreen title="Terms of Service" updated="Last updated 20 September 2026" sections={SECTIONS} />
+    <LegalScreen title="Terms of Service" updated="Last updated 2 December 2026" sections={SECTIONS} />
   );
 }

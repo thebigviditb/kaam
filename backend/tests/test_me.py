@@ -78,3 +78,15 @@ def test_install_pending_round_trip(client, worker):
         client.put("/me", json={"install_pending": False}, headers=WORKER).json()["install_pending"]
         is False
     )
+
+
+def test_home_screen_is_recorded_once(client, worker):
+    assert client.get("/me", headers=WORKER).json()["home_screen"] is False
+    # false and other updates change nothing
+    client.put("/me", json={"home_screen": False, "preferred_language": "hi"}, headers=WORKER)
+    assert client.get("/me", headers=WORKER).json()["home_screen"] is False
+    r = client.put("/me", json={"home_screen": True}, headers=WORKER)
+    assert r.status_code == 200 and r.json()["home_screen"] is True
+    # never cleared, even by an explicit false
+    client.put("/me", json={"home_screen": False}, headers=WORKER)
+    assert client.get("/me", headers=WORKER).json()["home_screen"] is True

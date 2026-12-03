@@ -54,6 +54,9 @@ class User(Base):
     # Onboarding ended on the "add to Home Screen" step and it is not done yet: the app shows
     # that step again (laptop: QR code; phone: instructions) until it is skipped or installed.
     install_pending: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # First time this account was used from an installed Home Screen app (any device). iPhone
+    # Safari cannot see that app, so the browser uses this to say "you already added Kaam".
+    home_screen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Preview accounts (PREVIEW_PHONES) only: token `iat` of the newest sign-in seen, so a newer
     # sign-in can be told apart from more requests in the same session.
     preview_login_iat: Mapped[int | None] = mapped_column(Integer)

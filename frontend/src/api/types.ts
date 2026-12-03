@@ -36,6 +36,8 @@ export type User = {
   hinglish_display: HinglishDisplay | null;
   /** Onboarding ended on the "add to Home Screen" step and it is not done or skipped yet. */
   install_pending: boolean;
+  /** This account has been used from an installed Home Screen app (on any device). */
+  home_screen?: boolean;
 };
 
 export type UserCreate = {
@@ -51,6 +53,8 @@ export type UserUpdate = {
   preferred_language?: Language;
   hinglish_display?: HinglishDisplay;
   install_pending?: boolean;
+  /** Send true while running from the Home Screen app; the server records it once. */
+  home_screen?: boolean;
 };
 
 // ---- media ----

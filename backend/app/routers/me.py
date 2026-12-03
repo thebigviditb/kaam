@@ -7,7 +7,7 @@ from app.config import Settings, get_settings
 from app.constants import CITIES, DAYS, PAY_TYPES, REPORT_REASONS, START_TIMINGS, TAGS, TIMES
 from app.db import get_db
 from app.deps import get_current_user
-from app.models import User
+from app.models import User, now
 from app.schemas import MetaOut, UserCreate, UserOut, UserUpdate
 
 router = APIRouter(tags=["me"])
@@ -21,6 +21,7 @@ def user_out(user: User) -> UserOut:
         else user.customer_profile is not None
     )
     out.deletion_scheduled_for = account.scheduled_for(user)
+    out.home_screen = user.home_screen_at is not None
     return out
 
 
@@ -82,6 +83,8 @@ def update_me(
         user.hinglish_display = body.hinglish_display
     if body.install_pending is not None:
         user.install_pending = body.install_pending
+    if body.home_screen and user.home_screen_at is None:
+        user.home_screen_at = now()
     if not user.phone:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "phone is required")
     db.commit()

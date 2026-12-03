@@ -141,13 +141,13 @@ function Gate() {
  * Running from the Home Screen app: the install step is done (clear it), and the account
  * remembers it has the app, so the browser can later say "you already added Kaam". Once.
  */
-function useRecordHomeScreen(me: { install_pending: boolean; home_screen?: boolean } | undefined) {
+function useRecordHomeScreen(me: { install_pending: boolean; home_screen?: boolean } | null | undefined) {
   const updateMe = useUpdateMe();
   const sent = useRef(false);
   const mutate = updateMe.mutate;
   const pending = me?.install_pending ?? false;
   const recorded = me?.home_screen ?? false;
-  const loaded = me !== undefined;
+  const loaded = me != null; // null: signed in but no account yet
   useEffect(() => {
     if (!loaded || sent.current || Platform.OS !== 'web' || !isStandalone()) return;
     if (!pending && recorded) return;

@@ -7,10 +7,10 @@ import { errorMessage } from '@/api/client';
 import { keys, useMe, useUpdateMe } from '@/api/hooks';
 import { InstallGuide } from '@/components/InstallGuide';
 import { QrCode } from '@/components/QrCode';
-import { Loading } from '@/components/ui';
-import { WizardStep } from '@/components/Wizard';
+import { Button, Loading } from '@/components/ui';
+import { ChoiceCard, WizardStep } from '@/components/Wizard';
 import { useI18n } from '@/i18n';
-import { installTarget } from '@/lib/install';
+import { installTarget, promptInstall, useOneTapInstall, type PhoneBrowser } from '@/lib/install';
 import { requestPushOnGesture } from '@/lib/push';
 import { queueMatchesWelcome } from '@/screens/MatchesScreen';
 import { colors, radius, spacing, text } from '@/theme';
@@ -19,7 +19,8 @@ const POLL_MS = 4000;
 
 /**
  * Last onboarding step, kept on the account as `install_pending` until it is done:
- * on a phone, the steps to add Kaam to the Home Screen; on a laptop, a QR code to carry on
+ * on a phone, "iPhone or Android?" and then that phone's steps (Android gets a one-tap
+ * Install button when the browser offers it); on a laptop, a QR code to carry on
  * there (the phone's next login lands back here). Skip, or opening Kaam from the Home Screen,
  * clears it. A laptop polls /me so it moves on by itself once the phone is done.
  */
@@ -31,6 +32,10 @@ export function InstallScreen() {
   const router = useRouter();
   const [target] = useState(installTarget);
   const [error, setError] = useState<string | null>(null);
+  // Phones first answer "iPhone or Android?", then see that phone's steps.
+  const [phone, setPhone] = useState<'iphone' | 'android' | null>(null);
+  const oneTap = useOneTapInstall();
+  const [installing, setInstalling] = useState(false);
 
   const role = me.data?.role;
   const pending = me.data?.install_pending;
@@ -75,6 +80,36 @@ export function InstallScreen() {
       </WizardStep>
     );
   }
+  if (phone === null) {
+    return (
+      <WizardStep
+        step={7}
+        total={7}
+        title={t('install.whichPhone')}
+        hint={t('install.whichPhoneHint')}
+        error={error}
+        secondary={skip}>
+        <View style={s.choices} testID="install-which-phone">
+          <ChoiceCard title={t('install.iphone')} selected={false} onPress={() => setPhone('iphone')} />
+          <ChoiceCard title={t('install.android')} selected={false} onPress={() => setPhone('android')} />
+        </View>
+      </WizardStep>
+    );
+  }
+
+  // Steps for the phone they picked. If what we detect matches, keep the detected browser
+  // (iPhone Chrome or an in-app browser need different steps from Safari).
+  const browser: PhoneBrowser =
+    phone === 'android' ? 'android' : target === 'android' ? 'safari' : target;
+
+  const installNow = async () => {
+    setInstalling(true);
+    const outcome = await promptInstall();
+    setInstalling(false);
+    // Installed: carry on to the app. Dismissed: the manual steps show instead.
+    if (outcome === 'accepted') await done();
+  };
+
   return (
     <WizardStep
       step={7}
@@ -82,11 +117,19 @@ export function InstallScreen() {
       title={t('install.title')}
       hint={t('install.hint')}
       error={error}
+      onBack={() => setPhone(null)}
       onNext={done}
       nextLabel={t(role === 'worker' ? 'onb.w.finish' : 'onb.c.finish')}
       nextLoading={updateMe.isPending}
       secondary={skip}>
-      <InstallGuide browser={target} />
+      {phone === 'android' && oneTap ? (
+        <View style={s.oneTap} testID="install-one-tap">
+          <Button title={t('install.oneTap')} onPress={() => void installNow()} loading={installing} />
+          <Text style={[text.muted, s.center]}>{t('install.oneTapHint')}</Text>
+        </View>
+      ) : (
+        <InstallGuide browser={browser} />
+      )}
     </WizardStep>
   );
 }
@@ -102,6 +145,8 @@ const s = StyleSheet.create({
     alignSelf: 'center',
   },
   center: { textAlign: 'center' },
+  choices: { gap: spacing.sm },
+  oneTap: { gap: spacing.md, marginTop: spacing.md },
   waiting: {
     flexDirection: 'row',
     alignItems: 'center',

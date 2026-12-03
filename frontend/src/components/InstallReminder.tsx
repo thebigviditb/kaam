@@ -6,9 +6,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { InstallGuide } from './InstallGuide';
 import { Button } from './ui';
+import { useMe } from '@/api/hooks';
 import { useI18n } from '@/i18n';
 import { installTarget, type PhoneBrowser } from '@/lib/install';
-import { colors, maxContentWidth, spacing, text } from '@/theme';
+import { colors, maxContentWidth, radius, spacing, text } from '@/theme';
+
+/** How long the "you can do this from Settings" note stays up after "Not now". */
+const TOAST_MS = 4000;
 
 const STORAGE_KEY = 'kaam.installReminder';
 const SESSION_KEY = 'kaam.installReminder.shown';
@@ -48,7 +52,8 @@ function iphoneBrowser(): PhoneBrowser | null {
  * browser. iPhone can't tell a website whether it was installed, so anyone who skipped (or
  * finished without installing) the onboarding step lands here on a later visit: never the
  * visit they onboarded in, at most once per visit, "Not now" snoozes 14 days, and it stops
- * after three asks. Opening Kaam from the Home Screen means it never shows there.
+ * after three asks. "Not now" briefly notes that Settings has the same steps. Accounts that
+ * have opened Kaam from a Home Screen before (any device) are never asked.
  */
 export function InstallReminder() {
   const { t } = useI18n();
@@ -58,9 +63,20 @@ export function InstallReminder() {
   const [visible, setVisible] = useState(false);
   const [showSteps, setShowSteps] = useState(false);
   const [state, setState] = useState<ReminderState | null>(null);
+  const [toast, setToast] = useState(false);
+  const me = useMe();
+  // Already opened Kaam from a Home Screen (this phone or another): don't nag.
+  const hasApp = me.data?.home_screen ?? false;
+  const meLoaded = me.data !== undefined;
 
   useEffect(() => {
-    if (!browser) return;
+    if (!toast) return;
+    const id = setTimeout(() => setToast(false), TOAST_MS);
+    return () => clearTimeout(id);
+  }, [toast]);
+
+  useEffect(() => {
+    if (!browser || !meLoaded || hasApp) return;
     let cancelled = false;
     AsyncStorage.getItem(STORAGE_KEY)
       .then((raw) => {
@@ -88,9 +104,20 @@ export function InstallReminder() {
     return () => {
       cancelled = true;
     };
-  }, [browser]);
+  }, [browser, meLoaded, hasApp]);
 
-  if (!browser || !visible) return null;
+  if (!browser) return null;
+  if (!visible) {
+    return toast ? (
+      <Modal visible transparent animationType="fade" onRequestClose={() => setToast(false)}>
+        <Pressable style={s.toastLayer} onPress={() => setToast(false)}>
+          <View style={[s.toast, { marginBottom: insets.bottom + 72 }]} accessibilityRole="alert">
+            <Text style={s.toastText}>{t('installReminder.inSettings')}</Text>
+          </View>
+        </Pressable>
+      </Modal>
+    ) : null;
+  }
 
   const close = () => {
     const now = Date.now();
@@ -104,9 +131,14 @@ export function InstallReminder() {
     setShowSteps(false);
   };
 
+  const notNow = () => {
+    close();
+    setToast(true);
+  };
+
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={close}>
-      <Pressable style={s.backdrop} onPress={close} accessibilityLabel={t('common.close')}>
+    <Modal visible transparent animationType="fade" onRequestClose={notNow}>
+      <Pressable style={s.backdrop} onPress={notNow} accessibilityLabel={t('common.close')}>
         <Pressable
           style={[s.sheet, { paddingBottom: insets.bottom + spacing.md, maxHeight: height * 0.9 }]}
           onPress={() => {}}
@@ -126,7 +158,7 @@ export function InstallReminder() {
                 <Text style={text.h2}>{t('installReminder.title')}</Text>
                 <Text style={text.muted}>{t('installReminder.body')}</Text>
                 <Button title={t('installReminder.showMe')} onPress={() => setShowSteps(true)} />
-                <Button title={t('installReminder.notNow')} variant="ghost" onPress={close} />
+                <Button title={t('installReminder.notNow')} variant="ghost" onPress={notNow} />
               </>
             )}
           </ScrollView>
@@ -152,6 +184,15 @@ const s = StyleSheet.create({
     padding: spacing.md,
   },
   content: { gap: spacing.md },
+  toastLayer: { flex: 1, justifyContent: 'flex-end', alignItems: 'center', padding: spacing.md },
+  toast: {
+    backgroundColor: colors.text,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: 12,
+    borderRadius: radius + 4,
+    maxWidth: maxContentWidth - spacing.xl,
+  },
+  toastText: { color: '#fff', fontSize: 15, fontWeight: '600', textAlign: 'center' },
   icon: {
     width: 52,
     height: 52,

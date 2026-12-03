@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useRef } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useMe, useRefreshTranslationsOnLangChange, useRestoreMe, useUpdateMe } from '@/api/hooks';
@@ -14,7 +14,13 @@ import { ErrorView } from '@/components/ui';
 import { I18nProvider, useI18n } from '@/i18n';
 import { accountRestore } from '@/lib/accountRestore';
 import { installTarget } from '@/lib/install';
-import { capturePushOpenFromUrl, registerServiceWorker, syncPushSubscription, usePushOpen } from '@/lib/push';
+import {
+  capturePushOpenFromUrl,
+  isStandalone,
+  registerServiceWorker,
+  syncPushSubscription,
+  usePushOpen,
+} from '@/lib/push';
 import { captureReferralFromUrl } from '@/lib/referral';
 import { colors } from '@/theme';
 
@@ -70,7 +76,7 @@ function Gate() {
 
   useRestoreOnSignIn(status, me.isSuccess, me.data?.deletion_scheduled_for ?? null);
   usePushSetup(status, me.data?.id ?? null);
-  useClearInstallWhenInstalled(me.data?.install_pending ?? false);
+  useRecordHomeScreen(me.data);
 
   // A notification tap lands on the right chat once the user is settled in their tab group
   // (after the redirects below), so the redirect can't clobber the push.
@@ -131,16 +137,26 @@ function Gate() {
   );
 }
 
-/** Running from the Home Screen means the install step is done: clear it once. */
-function useClearInstallWhenInstalled(pending: boolean) {
+/**
+ * Running from the Home Screen app: the install step is done (clear it), and the account
+ * remembers it has the app, so the browser can later say "you already added Kaam". Once.
+ */
+function useRecordHomeScreen(me: { install_pending: boolean; home_screen?: boolean } | undefined) {
   const updateMe = useUpdateMe();
   const sent = useRef(false);
   const mutate = updateMe.mutate;
+  const pending = me?.install_pending ?? false;
+  const recorded = me?.home_screen ?? false;
+  const loaded = me !== undefined;
   useEffect(() => {
-    if (!pending || sent.current || installTarget() !== null) return;
+    if (!loaded || sent.current || Platform.OS !== 'web' || !isStandalone()) return;
+    if (!pending && recorded) return;
     sent.current = true;
-    mutate({ install_pending: false }, { onError: () => (sent.current = false) });
-  }, [pending, mutate]);
+    mutate(
+      { home_screen: true, ...(pending ? { install_pending: false } : {}) },
+      { onError: () => (sent.current = false) },
+    );
+  }, [loaded, pending, recorded, mutate]);
 }
 
 /**

@@ -82,6 +82,7 @@ class UserOut(ORM):
     deletion_scheduled_for: datetime | None = None
     hinglish_display: HinglishDisplay | None = None
     install_pending: bool = False
+    home_screen: bool = False
 
 
 class UserCreate(BaseModel):
@@ -96,6 +97,8 @@ class UserUpdate(BaseModel):
     preferred_language: Language | None = None
     hinglish_display: HinglishDisplay | None = None
     install_pending: bool | None = None
+    # true = "running from the Home Screen app now"; records the first time, never cleared
+    home_screen: bool | None = None
 
 
 # ---- media ----

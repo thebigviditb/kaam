@@ -288,6 +288,10 @@ export const hi: Table = {
     'share.linkCopied': 'लिंक कॉपी हो गया',
     'share.message':
       'Bay Area में घर के काम के लिए मदद चाहिए, या घर का काम ढूँढ रहे हैं? Kaam आज़माएँ: कुक, सफ़ाई और बहुत कुछ, अंग्रेज़ी या हिंदी में। अपने फ़ोन नंबर से साइन अप करें: {link}',
+    'installReminder.title': 'Kaam को अपनी होम स्क्रीन पर रखें?',
+    'installReminder.body': 'फिर आप Kaam को किसी भी ऐप की तरह एक टैप में खोल सकेंगे, और कोई मैसेज भेजे तो आपको सूचना मिलेगी। इसमें बस कुछ सेकंड लगते हैं।',
+    'installReminder.showMe': 'मुझे तरीका दिखाएँ',
+    'installReminder.notNow': 'अभी नहीं',
     'install.title': 'Kaam को अपने फ़ोन पर रखें',
     'install.hint': 'फिर Kaam को किसी भी ऐप की तरह एक टैप में खोलें। कोई संदेश भेजे तो आपको सूचना भी मिलेगी।',
     'install.tapShare': 'Share पर टैप करें',

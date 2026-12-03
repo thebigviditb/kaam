@@ -286,6 +286,10 @@ export const en = {
     'share.linkCopied': 'Link copied',
     'share.message':
       'Looking for household help, or for household work, in the Bay Area? Try Kaam: cooks, cleaners and more, in English or Hindi. Sign up with your phone number: {link}',
+    'installReminder.title': 'Put Kaam on your Home Screen?',
+    'installReminder.body': 'Then you can open Kaam with one tap, like any other app, and get alerts when someone messages you. It only takes a few seconds.',
+    'installReminder.showMe': 'Show me how',
+    'installReminder.notNow': 'Not now',
     'install.title': 'Put Kaam on your phone',
     'install.hint': 'Open Kaam with one tap, like any other app. You also get alerts when someone messages you.',
     'install.tapShare': 'Tap Share',

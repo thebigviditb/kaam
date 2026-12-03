@@ -90,8 +90,8 @@ export function InstallScreen() {
         error={error}
         secondary={skip}>
         <View style={s.choices} testID="install-which-phone">
-          <ChoiceCard title={t('install.iphone')} selected={false} onPress={() => setPhone('iphone')} />
-          <ChoiceCard title={t('install.android')} selected={false} onPress={() => setPhone('android')} />
+          <ChoiceCard title={t('install.phoneIphone')} selected={false} onPress={() => setPhone('iphone')} />
+          <ChoiceCard title={t('install.phoneAndroid')} selected={false} onPress={() => setPhone('android')} />
         </View>
       </WizardStep>
     );
@@ -122,14 +122,18 @@ export function InstallScreen() {
       nextLabel={t(role === 'worker' ? 'onb.w.finish' : 'onb.c.finish')}
       nextLoading={updateMe.isPending}
       secondary={skip}>
-      {phone === 'android' && oneTap ? (
-        <View style={s.oneTap} testID="install-one-tap">
-          <Button title={t('install.oneTap')} onPress={() => void installNow()} loading={installing} />
-          <Text style={[text.muted, s.center]}>{t('install.oneTapHint')}</Text>
-        </View>
-      ) : (
-        <InstallGuide browser={browser} />
-      )}
+      <InstallGuide
+        browser={browser}
+        oneTapButton={
+          phone === 'android' && oneTap ? (
+            <Button
+              title={t('install.oneTap')}
+              onPress={() => void installNow()}
+              loading={installing}
+            />
+          ) : undefined
+        }
+      />
     </WizardStep>
   );
 }
@@ -146,7 +150,6 @@ const s = StyleSheet.create({
   },
   center: { textAlign: 'center' },
   choices: { gap: spacing.sm },
-  oneTap: { gap: spacing.md, marginTop: spacing.md },
   waiting: {
     flexDirection: 'row',
     alignItems: 'center',

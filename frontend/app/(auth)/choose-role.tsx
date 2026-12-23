@@ -45,19 +45,16 @@ export default function ChooseRole() {
     });
   }, []);
 
-  const existingRole = existing?.role;
-  useEffect(() => {
-    if (existingRole) setRole((r) => r ?? existingRole);
-  }, [existingRole]);
-
+  // Coming back from onboarding: the account's role is selected until they tap the other card.
+  const selected: Role | null = role ?? existing?.role ?? null;
   const knownPhone = sessionPhone ?? pendingPhone ?? existing?.phone ?? null;
 
   const submit = async () => {
     setError(null);
-    if (!role) return;
+    if (!selected) return;
     if (existing) {
       try {
-        const user = role === existing.role ? existing : await updateMe.mutateAsync({ role });
+        const user = selected === existing.role ? existing : await updateMe.mutateAsync({ role: selected });
         router.replace(user.role === 'worker' ? '/(onboarding)/worker' : '/(onboarding)/customer');
       } catch (e) {
         setError(errorMessage(e));
@@ -70,7 +67,7 @@ export default function ChooseRole() {
       phone = toE164(digits);
     }
     try {
-      const user = await createMe.mutateAsync({ role, phone, preferred_language: lang });
+      const user = await createMe.mutateAsync({ role: selected, phone, preferred_language: lang });
       await pendingSignup.clear();
       router.replace(user.role === 'worker' ? '/(onboarding)/worker' : '/(onboarding)/customer');
     } catch (e) {
@@ -86,13 +83,13 @@ export default function ChooseRole() {
         <ChoiceCard
           title={t('role.worker')}
           desc={t('role.workerDesc')}
-          selected={role === 'worker'}
+          selected={selected === 'worker'}
           onPress={() => setRole('worker')}
         />
         <ChoiceCard
           title={t('role.customer')}
           desc={t('role.customerDesc')}
-          selected={role === 'customer'}
+          selected={selected === 'customer'}
           onPress={() => setRole('customer')}
         />
       </View>
@@ -107,7 +104,7 @@ export default function ChooseRole() {
       <Button
         title={t('common.continue')}
         onPress={submit}
-        disabled={!role}
+        disabled={!selected}
         loading={createMe.isPending || updateMe.isPending}
         style={{ marginTop: knownPhone ? spacing.lg : spacing.sm }}
       />

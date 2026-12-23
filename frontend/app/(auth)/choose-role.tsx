@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { errorMessage } from '@/api/client';
-import { useCreateMe } from '@/api/hooks';
+import { useCreateMe, useMe, useUpdateMe } from '@/api/hooks';
 import type { Role } from '@/api/types';
 import { useAuth } from '@/auth/AuthContext';
 import { pendingSignup } from '@/auth/pending';
@@ -20,14 +20,17 @@ import { spacing } from '@/theme';
  * sign-up flow when we have it. The phone is the one the user signed up with (the Cognito
  * session's phone_number, or the pending sign-up on this device) and is not asked for again;
  * only a session without a phone (the dev bypass) shows the phone field.
+ * Back from onboarding step 1 also lands here (the account exists, onboarding not finished):
+ * the current role is selected and Continue saves a change with PUT /me instead.
  */
 export default function ChooseRole() {
   const { t, lang } = useI18n();
   const { signOut, phone: sessionPhone } = useAuth();
   const router = useRouter();
   const createMe = useCreateMe();
+  const updateMe = useUpdateMe();
+  const existing = useMe().data;
   const [role, setRole] = useState<Role | null>(null);
-  const [roleLocked, setRoleLocked] = useState(false);
   const [pendingPhone, setPendingPhone] = useState<string | null>(null);
   const [digits, setDigits] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -35,17 +38,32 @@ export default function ChooseRole() {
   useEffect(() => {
     pendingSignup.get().then((p) => {
       if (!p) return;
-      setRole(p.role);
-      setRoleLocked(true);
+      // Pre-select the sign-up choice, but it stays changeable until Continue. If they already
+      // tapped one before this loaded, keep theirs.
+      setRole((r) => r ?? p.role);
       if (p.phone) setPendingPhone(p.phone);
     });
   }, []);
 
-  const knownPhone = sessionPhone ?? pendingPhone;
+  const existingRole = existing?.role;
+  useEffect(() => {
+    if (existingRole) setRole((r) => r ?? existingRole);
+  }, [existingRole]);
+
+  const knownPhone = sessionPhone ?? pendingPhone ?? existing?.phone ?? null;
 
   const submit = async () => {
     setError(null);
     if (!role) return;
+    if (existing) {
+      try {
+        const user = role === existing.role ? existing : await updateMe.mutateAsync({ role });
+        router.replace(user.role === 'worker' ? '/(onboarding)/worker' : '/(onboarding)/customer');
+      } catch (e) {
+        setError(errorMessage(e));
+      }
+      return;
+    }
     let phone = knownPhone;
     if (!phone) {
       if (!isValidUSPhone(digits)) return setError(t('auth.invalidPhone'));
@@ -69,13 +87,13 @@ export default function ChooseRole() {
           title={t('role.worker')}
           desc={t('role.workerDesc')}
           selected={role === 'worker'}
-          onPress={() => !roleLocked && setRole('worker')}
+          onPress={() => setRole('worker')}
         />
         <ChoiceCard
           title={t('role.customer')}
           desc={t('role.customerDesc')}
           selected={role === 'customer'}
-          onPress={() => !roleLocked && setRole('customer')}
+          onPress={() => setRole('customer')}
         />
       </View>
       {knownPhone ? null : (
@@ -90,7 +108,7 @@ export default function ChooseRole() {
         title={t('common.continue')}
         onPress={submit}
         disabled={!role}
-        loading={createMe.isPending}
+        loading={createMe.isPending || updateMe.isPending}
         style={{ marginTop: knownPhone ? spacing.lg : spacing.sm }}
       />
       <Button title={t('settings.logOut')} variant="ghost" onPress={signOut} style={{ marginTop: spacing.sm }} />

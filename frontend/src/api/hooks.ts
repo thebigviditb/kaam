@@ -1,7 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef } from 'react';
 
 import { api } from './api';
+import { shouldRetry } from './client';
 import type {
   ChatMessage,
   Connection,
@@ -51,7 +52,7 @@ export function useMeta() {
 
 export function useMe() {
   const enabled = useSignedIn();
-  return useQuery({ queryKey: keys.me, queryFn: api.getMe, enabled, retry: false });
+  return useQuery({ queryKey: keys.me, queryFn: api.getMe, enabled, retry: shouldRetry });
 }
 
 export function useCreateMe() {
@@ -109,7 +110,7 @@ export function useMyWorkerProfile({ enabled = true } = {}) {
     queryKey: keys.workerProfile,
     queryFn: api.getMyWorkerProfile,
     enabled: signedIn && enabled,
-    retry: false,
+    retry: shouldRetry,
   });
 }
 
@@ -130,7 +131,7 @@ export function useWorkers(filters: WorkerFilters) {
 }
 
 export function useMatchingWorkers() {
-  return useQuery({ queryKey: keys.matchingWorkers, queryFn: api.matchingWorkers, retry: false });
+  return useQuery({ queryKey: keys.matchingWorkers, queryFn: api.matchingWorkers, retry: shouldRetry });
 }
 
 export function useWorker(id: string | undefined) {
@@ -149,7 +150,7 @@ export function useMyCustomerProfile({ enabled = true } = {}) {
     queryKey: keys.customerProfile,
     queryFn: api.getMyCustomerProfile,
     enabled: signedIn && enabled,
-    retry: false,
+    retry: shouldRetry,
   });
 }
 
@@ -176,7 +177,7 @@ export function useMatchingCustomers() {
   return useQuery({
     queryKey: keys.matchingCustomers,
     queryFn: api.matchingCustomers,
-    retry: false,
+    retry: shouldRetry,
   });
 }
 
@@ -255,6 +256,8 @@ export function useMyConnections() {
     queryKey: keys.connectionsList(lang),
     queryFn: () => api.myConnections(lang),
     enabled,
+    // Switching language keeps the current list on screen while the translated one loads.
+    placeholderData: keepPreviousData,
     refetchInterval: 15_000,
     refetchOnWindowFocus: true,
     staleTime: 5_000,
@@ -318,11 +321,14 @@ export function useMessages(connectionId: string | undefined, { enabled = true }
     queryKey: key,
     queryFn: () => api.listMessages(connectionId as string, { lang }),
     enabled: on,
+    // Same on a language switch: keep the chat visible (each chat is its own screen instance,
+    // so this never shows another chat's messages).
+    placeholderData: keepPreviousData,
     staleTime: Infinity,
-    retry: false,
+    retry: shouldRetry,
   });
 
-  const loaded = query.isSuccess;
+  const loaded = query.isSuccess && !query.isPlaceholderData;
   useEffect(() => {
     if (!on || !loaded) return;
     let cancelled = false;

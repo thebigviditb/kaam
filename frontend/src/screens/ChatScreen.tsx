@@ -4,6 +4,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   KeyboardAvoidingView,
   Linking,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
   Platform,
   Pressable,
   ScrollView,
@@ -24,6 +26,7 @@ import { ErrorView, InlineMessage, Loading } from '@/components/ui';
 import { useI18n } from '@/i18n';
 import { displayPhone } from '@/lib/phone';
 import { formatDayLabel, formatTime, isSameDay, parseServerDate } from '@/lib/time';
+import { useScreenFocused } from '@/lib/useScreenFocused';
 import { colors, maxContentWidth, radius, spacing, text } from '@/theme';
 
 const MAX_BODY = 2000;
@@ -90,8 +93,12 @@ function ChatRoom({
   const phone = other?.phone ?? null;
   const fallback = role === 'worker' ? '/(worker)/connections' : '/(customer)/connections';
 
-  const messages = useMessages(conn.id, { enabled: accepted });
+  // Off screen (another tab or back to the list) the chat stops polling and marking messages
+  // read, so the unread badge still counts what arrives meanwhile.
+  const focused = useScreenFocused();
+  const messages = useMessages(conn.id, { enabled: accepted && focused });
   const send = useSendMessage(conn.id, myId);
+  const sendAsync = send.mutateAsync;
   const markRead = useMarkRead(conn.id);
   const updateMe = useUpdateMe();
 
@@ -113,7 +120,6 @@ function ChatRoom({
 
   const data = messages.data;
   const list = useMemo(() => data ?? [], [data]);
-  const count = list.length;
   const lastIncomingId = [...list].reverse().find((m) => m.sender_id !== myId)?.id ?? null;
   // English readers who have not said how they want Hinglish shown get asked once,
   // under the first Hinglish message from the other party. Hindi readers always get
@@ -130,16 +136,30 @@ function ChatRoom({
     [updateMe],
   );
 
-  // Mark read on open and whenever a new incoming message lands while we're here.
+  // Mark read on open, on coming back to the chat, and when a message lands while it is open.
   useEffect(() => {
-    if (accepted) markRead();
-  }, [accepted, lastIncomingId, markRead]);
+    if (accepted && focused) markRead();
+  }, [accepted, focused, lastIncomingId, markRead]);
 
-  // Keep the newest message in view.
-  useEffect(() => {
-    const h = setTimeout(() => scrollRef.current?.scrollToEnd({ animated: count > 1 }), 30);
-    return () => clearTimeout(h);
-  }, [count]);
+  // Scrolling: open at the newest message without a visible scroll; afterwards follow new
+  // messages only while the reader is at the bottom (or just sent one), so reading older
+  // messages or tapping "Show original" on one never yanks the view down.
+  const atBottom = useRef(true);
+  const firstLayout = useRef(true);
+  const followNext = useRef(false);
+  const onScroll = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+    atBottom.current = contentSize.height - (contentOffset.y + layoutMeasurement.height) < 80;
+  }, []);
+  const onContentSizeChange = useCallback(() => {
+    if (firstLayout.current) {
+      firstLayout.current = false;
+      scrollRef.current?.scrollToEnd({ animated: false });
+    } else if (atBottom.current || followNext.current) {
+      scrollRef.current?.scrollToEnd({ animated: true });
+    }
+    followNext.current = false;
+  }, []);
 
   const openProfile = () => {
     if (role === 'worker') router.push({ pathname: '/(worker)/customers/[id]', params: { id: otherId } });
@@ -148,17 +168,18 @@ function ChatRoom({
 
   const submit = useCallback(() => {
     const body = draft.trim();
-    if (!body || send.isPending) return;
+    if (!body) return;
     setSendError(null);
     setDraft('');
-    send.mutate(body.slice(0, MAX_BODY), {
-      onError: (e) => {
-        setSendError(isApiError(e, 403) ? t('chat.notAccepted') : t('chat.sendFailed'));
-        setDraft(body);
-      },
+    followNext.current = true;
+    // Quick messages in a row are fine: each send is independent (mutateAsync, not mutate, so
+    // every failure is caught, not only the latest), and a failed one comes back to the box.
+    sendAsync(body.slice(0, MAX_BODY)).catch((e: unknown) => {
+      setSendError(isApiError(e, 403) ? t('chat.notAccepted') : t('chat.sendFailed'));
+      setDraft((d) => (d ? `${body}\n${d}` : body));
     });
     inputRef.current?.focus();
-  }, [draft, send, t]);
+  }, [draft, sendAsync, t]);
 
   const groups = useMemo(() => groupByDay(list), [list]);
 
@@ -224,7 +245,9 @@ function ChatRoom({
             style={s.list}
             contentContainerStyle={s.listContent}
             keyboardShouldPersistTaps="handled"
-            onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: false })}>
+            onScroll={onScroll}
+            scrollEventThrottle={100}
+            onContentSizeChange={onContentSizeChange}>
             {list.length === 0 ? (
               <View style={s.center}>
                 <Text style={[text.muted, { textAlign: 'center' }]}>{t('chat.empty', { name: otherName })}</Text>
@@ -281,8 +304,9 @@ function ChatRoom({
               onKeyPress={(e) => {
                 // Enter sends on web; Shift+Enter inserts a newline.
                 if (Platform.OS !== 'web') return;
-                const ke = e.nativeEvent as unknown as { key: string; shiftKey?: boolean };
-                if (ke.key === 'Enter' && !ke.shiftKey) {
+                const ke = e.nativeEvent as unknown as { key: string; shiftKey?: boolean; isComposing?: boolean };
+                // Not while an input method (e.g. Hindi transliteration) is still composing a word.
+                if (ke.key === 'Enter' && !ke.shiftKey && !ke.isComposing) {
                   (e as unknown as { preventDefault?: () => void }).preventDefault?.();
                   submit();
                 }
@@ -290,12 +314,12 @@ function ChatRoom({
             />
             <Pressable
               onPress={submit}
-              disabled={!draft.trim() || send.isPending}
+              disabled={!draft.trim()}
               accessibilityRole="button"
               accessibilityLabel={t('chat.send')}
               style={({ pressed }) => [
                 s.sendBtn,
-                (!draft.trim() || send.isPending) && { opacity: 0.4 },
+                !draft.trim() && { opacity: 0.4 },
                 pressed && { opacity: 0.8 },
               ]}>
               <Ionicons name="send" size={20} color={colors.accentText} />
@@ -361,7 +385,7 @@ function groupByDay(list: ChatMessage[]): { key: string; date: Date; items: Chat
     const d = parseServerDate(m.created_at);
     const last = out[out.length - 1];
     if (last && isSameDay(last.date, d)) last.items.push(m);
-    else out.push({ key: `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}-${m.id}`, date: d, items: [m] });
+    else out.push({ key: `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}-${out.length}`, date: d, items: [m] });
   }
   return out;
 }

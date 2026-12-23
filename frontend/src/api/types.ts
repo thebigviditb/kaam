@@ -47,6 +47,8 @@ export type UserCreate = {
 };
 
 export type UserUpdate = {
+  /** Only accepted before onboarding is finished. */
+  role?: Role;
   phone?: string;
   preferred_language?: Language;
   hinglish_display?: HinglishDisplay;

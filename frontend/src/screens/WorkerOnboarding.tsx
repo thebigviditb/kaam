@@ -117,6 +117,7 @@ export function WorkerOnboarding() {
           step={1}
           total={TOTAL}
           title={t('onb.w.nameTitle')}
+          onBack={() => router.replace('/(auth)/choose-role')}
           error={error}
           onNext={() => {
             if (!name.trim()) return setError(t('onb.nameRequired'));

@@ -18,6 +18,7 @@ const SECTIONS: LegalSection[] = [
       'Depending on the work, this can include: checking that the person is allowed to work in the United States (Form I-9) where the law requires it; paying at least minimum wage and any overtime owed; following California\'s Domestic Worker Bill of Rights and similar local rules; and paying household employment taxes (see IRS Publication 926).',
       'You may not refuse, treat differently, or ask about someone because of their citizenship, immigration status, national origin, accent, religion, caste, sex, age, disability, or any other characteristic protected by law, except where the law specifically requires it.',
       'Kaam does not check anyone\'s right to work, does not give legal or tax advice, and does not take part in hiring or pay. If you are unsure what applies to you, ask a lawyer or tax professional.',
+      'Child care and elder care: Kaam does not screen, check references or run background checks on anyone, and does not supervise any care. If you are looking for someone to care for a child or an older adult, you choose and supervise that person. Before leaving anyone in their care, meet them in person, check their references and ID, and consider a background check.',
     ],
   },
   {
@@ -85,6 +86,7 @@ const SECTIONS_HI: LegalSection[] = [
       'काम के अनुसार इसमें यह शामिल हो सकता है: जहाँ कानून ज़रूरी बनाता है, वहाँ यह जाँचना कि व्यक्ति को अमेरिका में काम करने की अनुमति है (Form I-9); कम से कम न्यूनतम वेतन (minimum wage) और बकाया ओवरटाइम देना; कैलिफ़ोर्निया के Domestic Worker Bill of Rights और ऐसे ही स्थानीय नियमों का पालन करना; और घरेलू रोज़गार टैक्स भरना (IRS Publication 926 देखें)।',
       'आप किसी को उसकी नागरिकता, इमिग्रेशन स्थिति, मूल देश, लहजे, धर्म, जाति, लिंग, उम्र, विकलांगता, या कानून द्वारा सुरक्षित किसी अन्य विशेषता के कारण मना नहीं कर सकते, उसके साथ अलग व्यवहार नहीं कर सकते, या उसके बारे में सवाल नहीं पूछ सकते, सिवाय वहाँ जहाँ कानून ख़ास तौर पर इसकी माँग करता है।',
       'Kaam किसी के काम करने के अधिकार की जाँच नहीं करता, क़ानूनी या टैक्स सलाह नहीं देता, और काम पर रखने या वेतन में कोई भूमिका नहीं निभाता। अगर आपको पक्का नहीं पता कि आप पर क्या लागू होता है, तो किसी वकील या टैक्स विशेषज्ञ से पूछें।',
+      'बच्चों और बुज़ुर्गों की देखभाल: Kaam किसी की जाँच नहीं करता, रेफ़रेंस नहीं जाँचता, बैकग्राउंड चेक नहीं करता, और किसी भी देखभाल की निगरानी नहीं करता। अगर आप किसी बच्चे या बुज़ुर्ग की देखभाल के लिए किसी को ढूँढ रहे हैं, तो उस व्यक्ति को चुनना और उसकी निगरानी करना आपकी ज़िम्मेदारी है। किसी को भी देखभाल सौंपने से पहले उनसे आमने-सामने मिलें, उनके रेफ़रेंस और पहचान पत्र (ID) जाँचें, और बैकग्राउंड चेक करवाने पर विचार करें।',
     ],
   },
   {
@@ -143,7 +145,7 @@ export default function Terms() {
     return (
       <LegalScreen
         title="सेवा की शर्तें"
-        updated="आख़िरी बदलाव: 2 दिसंबर 2026"
+        updated="आख़िरी बदलाव: 24 दिसंबर 2026"
         note="यह अंग्रेज़ी शर्तों का अनुवाद है। अगर दोनों में कोई अंतर हो, तो अंग्रेज़ी संस्करण लागू होगा।"
         sections={SECTIONS_HI}
         languageToggle
@@ -153,7 +155,7 @@ export default function Terms() {
   return (
     <LegalScreen
       title="Terms of Service"
-      updated="Last updated 2 December 2026"
+      updated="Last updated 24 December 2026"
       sections={SECTIONS}
       languageToggle
     />

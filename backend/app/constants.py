@@ -6,6 +6,8 @@ TAGS = [
     "dishes",
     "ironing",
     "grocery",
+    "childcare",
+    "eldercare",
     "other",
 ]
 

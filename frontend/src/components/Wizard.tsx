@@ -43,7 +43,8 @@ export function WizardStep({
   const updateMe = useUpdateMe();
   return (
     <View style={s.screen}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.scroll}>
+      {/* Keyed by step: each step opens at the top, not wherever the last one was scrolled to. */}
+      <ScrollView key={step} keyboardShouldPersistTaps="handled" contentContainerStyle={s.scroll}>
         <View style={s.content}>
           <View style={s.brandRow}>
             <KaamHouses size={26} gap={4} />
@@ -67,11 +68,16 @@ export function WizardStep({
           </View>
           <Text style={s.title}>{title}</Text>
           {hint ? <Text style={[text.muted, { marginBottom: spacing.md }]}>{hint}</Text> : null}
-          {error ? <InlineMessage message={error} /> : null}
           {children}
         </View>
       </ScrollView>
       <View style={[s.footer, { paddingBottom: insets.bottom + spacing.md }]}>
+        {/* By the Next button, so it is seen even when the step is scrolled. */}
+        {error ? (
+          <View style={s.footerError}>
+            <InlineMessage message={error} />
+          </View>
+        ) : null}
         <View style={s.footerInner}>
           {secondary ? (
             <Button
@@ -180,6 +186,7 @@ const s = StyleSheet.create({
     paddingTop: spacing.sm,
     paddingHorizontal: spacing.md,
   },
+  footerError: { width: '100%', maxWidth: maxContentWidth, alignSelf: 'center' },
   footerInner: {
     width: '100%',
     maxWidth: maxContentWidth,

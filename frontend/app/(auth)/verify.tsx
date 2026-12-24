@@ -32,6 +32,7 @@ export default function Verify() {
   };
 
   const submit = async () => {
+    if (busy) return; // Enter and the button can both fire
     setError(null);
     if (!code.trim()) return setError(t('auth.codeRequired'));
     setBusy(true);

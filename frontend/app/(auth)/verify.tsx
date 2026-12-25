@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 
 import { errorMessage } from '@/api/client';
 import { authErrorKey, useAuth } from '@/auth/AuthContext';
+import { AppLanguageToggle } from '@/components/AppLanguageToggle';
 import { Button, Field, InlineMessage, Input, Screen } from '@/components/ui';
 import { useI18n, type StringKey } from '@/i18n';
 import { displayPhone } from '@/lib/phone';
@@ -59,7 +60,7 @@ export default function Verify() {
   };
 
   return (
-    <Screen title={t('auth.codeTitle')} subtitle={t('auth.codeSentPhone', { to: displayPhone(phone) })}>
+    <Screen title={t('auth.codeTitle')} subtitle={t('auth.codeSentPhone', { to: displayPhone(phone) })} right={<AppLanguageToggle />}>
       {error ? <InlineMessage message={error} /> : null}
       {info ? <InlineMessage message={info} tone="success" /> : null}
       <Field label={t('auth.code')}>

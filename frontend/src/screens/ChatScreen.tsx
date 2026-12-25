@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isApiError } from '@/api/client';
 import { useMarkRead, useMe, useMessages, useMyConnections, useSendMessage, useUpdateMe } from '@/api/hooks';
 import type { ChatMessage, Connection, HinglishDisplay, Role } from '@/api/types';
+import { AppLanguageToggle } from '@/components/AppLanguageToggle';
 import { Back } from '@/components/Back';
 import { HinglishDisplayToggle } from '@/components/HinglishDisplayToggle';
 import { ReportModal } from '@/components/ReportModal';
@@ -180,6 +181,7 @@ function ChatRoom({
             </Text>
             <Text style={text.small}>{t('chat.viewProfile')}</Text>
           </Pressable>
+          <AppLanguageToggle compact />
           {phone ? (
             <Pressable
               accessibilityRole="link"

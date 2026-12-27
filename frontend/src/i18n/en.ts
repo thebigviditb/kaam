@@ -312,6 +312,8 @@ export const en = {
     'push.toggle': 'Notify me about new messages',
     'push.iosHint': 'To get notifications on iPhone, add Kaam to your Home Screen first (Share button, then Add to Home Screen).',
     'push.blocked': 'Notifications are blocked in your browser settings.',
+    'push.blockedPhone': 'Notifications for Kaam are turned off in your phone settings.',
+    'push.openSettings': 'Open phone settings',
     'push.error': 'Could not turn on notifications. Please try again.',
     'push.prompt': 'Get notified when someone messages you.',
     'push.turnOn': 'Turn on',

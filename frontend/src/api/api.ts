@@ -105,6 +105,11 @@ export const api = {
   createPushSubscription: (body: PushSubscriptionIn) => request<void>('POST', '/push/subscriptions', { body }),
   deletePushSubscription: (endpoint: string) =>
     request<void>('DELETE', '/push/subscriptions', { body: { endpoint } }),
+  // push for the installed iPhone/Android app (Expo push tokens)
+  registerNativePushToken: (token: string, platform: 'ios' | 'android') =>
+    request<void>('POST', '/push/native-tokens', { body: { token, platform } }),
+  deleteNativePushToken: (token: string) =>
+    request<void>('DELETE', '/push/native-tokens', { body: { token } }),
 };
 
 /** Upload raw bytes to the presigned S3 URL. */

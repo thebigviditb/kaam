@@ -1,7 +1,7 @@
 """Notify a user about a new chat message.
 
-Web push goes to every subscribed device when the recipient hasn't been active in the
-last minute. If they have no push subscription at all, an SMS nudge goes out instead
+Web push and the phone app's push go to every device when the recipient hasn't been
+active in the last minute. If they have no push device at all, an SMS nudge goes out instead
 (once the toll-free number is verified), throttled to one per conversation per 30 min.
 """
 
@@ -12,7 +12,7 @@ from datetime import timedelta
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
-from app.models import Connection, Message, PushSubscription, User, now
+from app.models import Connection, Message, NativePushToken, PushSubscription, User, now
 
 log = logging.getLogger(__name__)
 
@@ -67,6 +67,51 @@ def send_push(db: Session, sub: PushSubscription, payload: dict) -> bool:
         return False
 
 
+EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send"
+
+
+def send_native(db: Session, tokens: list[NativePushToken], payload: dict) -> bool:
+    """Push to the installed iPhone/Android app through Expo's push service.
+
+    Message text is hidden on the lock screen: iPhone does this by default ("Show Previews:
+    When Unlocked"), and on Android the app's "messages" channel is marked private.
+    """
+    if not tokens:
+        return False
+    st = get_settings()
+    messages = [
+        {
+            "to": t.token,
+            "title": payload["title"],
+            "body": payload["body"],
+            "data": {"url": payload["url"]},
+            "sound": "default",
+            "priority": "high",
+            "channelId": "messages",
+        }
+        for t in tokens
+    ]
+    headers = {"Accept": "application/json", "Content-Type": "application/json"}
+    if st.expo_access_token:
+        headers["Authorization"] = f"Bearer {st.expo_access_token}"
+    try:
+        import httpx
+
+        r = httpx.post(EXPO_PUSH_URL, json=messages, headers=headers, timeout=8)
+        results = r.json().get("data", []) if r.status_code < 300 else []
+    except Exception:  # noqa: BLE001
+        log.exception("native push failed")
+        return False
+    delivered = False
+    for t, res in zip(tokens, results, strict=False):
+        if res.get("status") == "ok":
+            delivered = True
+        elif (res.get("details") or {}).get("error") == "DeviceNotRegistered":
+            db.delete(t)  # the app was uninstalled or the token expired
+    db.commit()
+    return delivered
+
+
 def send_sms(to: str, body: str) -> bool:
     st = get_settings()
     if not (st.sms_notifications_enabled and st.twilio_account_sid and st.twilio_from_number):
@@ -101,8 +146,11 @@ def notify_new_message(db: Session, c: Connection, m: Message, sender: User) -> 
         "tag": f"conn-{c.id}",
     }
     subs = db.query(PushSubscription).filter(PushSubscription.user_id == recipient.id).all()
-    delivered = any(send_push(db, s, payload) for s in list(subs))
-    if delivered or subs:
+    tokens = db.query(NativePushToken).filter(NativePushToken.user_id == recipient.id).all()
+    # Every device gets it (no short-circuit), so a phone app and a laptop both ring.
+    web_ok = [send_push(db, s, payload) for s in list(subs)]
+    native_ok = send_native(db, tokens, payload)
+    if any(web_ok) or native_ok or subs or tokens:
         return
     # No device to push to: fall back to an SMS nudge, throttled per conversation.
     col = "worker_last_sms_at" if recipient.id == c.worker_id else "customer_last_sms_at"

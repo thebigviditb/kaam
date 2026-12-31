@@ -5,6 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { useMe, useRestoreMe, useUpdateMe } from '@/api/hooks';
 import { useAuth } from '@/auth/AuthContext';
+import { BlockedPeopleCard } from '@/components/BlockUser';
 import { DeleteAccountModal } from '@/components/DeleteAccountModal';
 import { FeedbackModal } from '@/components/FeedbackModal';
 import { HinglishDisplayToggle } from '@/components/HinglishDisplayToggle';
@@ -79,6 +80,7 @@ export function SettingsScreen() {
           </View>
         ) : null}
       </Section>
+      <BlockedPeopleCard style={{ marginTop: spacing.lg }} />
       <Section title={t('settings.account')}>
         <Card>
           <View style={s.row}>

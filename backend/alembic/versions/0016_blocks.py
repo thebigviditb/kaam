@@ -1,15 +1,15 @@
 """Blocking: one user hides another from matches, profiles and chats.
 
-Revision ID: 0015_blocks
-Revises: 0014_native_push
+Revision ID: 0016_blocks
+Revises: 0015_native_push
 """
 
 import sqlalchemy as sa
 
 from alembic import op
 
-revision = "0015_blocks"
-down_revision = "0014_native_push"
+revision = "0016_blocks"
+down_revision = "0015_native_push"
 branch_labels = None
 depends_on = None
 

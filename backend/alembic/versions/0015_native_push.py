@@ -1,12 +1,12 @@
-"""Push tokens for the installed iPhone/Android app (Expo push tokens).
+"""Push tokens for the installed iPhone/Android app (staging path, after the Home Screen column).
+
+Skips the table if the production path (0014_native_push) already created it.
 
 Revision ID: 0015_native_push
 Revises: 0014_home_screen
 """
 
-import sqlalchemy as sa
-
-from alembic import op
+from app import migration_steps as steps
 
 revision = "0015_native_push"
 down_revision = "0014_home_screen"
@@ -15,16 +15,8 @@ depends_on = None
 
 
 def upgrade() -> None:
-    op.create_table(
-        "native_push_tokens",
-        sa.Column("id", sa.String(36), primary_key=True),
-        sa.Column("user_id", sa.String(36), sa.ForeignKey("users.id"), nullable=False),
-        sa.Column("token", sa.String(255), nullable=False, unique=True),
-        sa.Column("platform", sa.String(16), nullable=False),
-        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
-    )
-    op.create_index("ix_native_push_tokens_user_id", "native_push_tokens", ["user_id"])
+    steps.create_native_push_tokens()
 
 
 def downgrade() -> None:
-    op.drop_table("native_push_tokens")
+    steps.drop_native_push_tokens()

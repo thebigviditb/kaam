@@ -10,7 +10,7 @@ import { ChipGroup } from '@/components/Chip';
 import { CityInput, CityMultiInput, sameCityName } from '@/components/CityInput';
 import { NotificationsStep, useAskPushInOnboarding } from '@/components/NotificationsStep';
 import { TagPicker } from '@/components/TagPicker';
-import { Field, Input, Loading, Row } from '@/components/ui';
+import { ErrorView, Field, Input, Loading, Row } from '@/components/ui';
 import { WizardStep } from '@/components/Wizard';
 import { useI18n } from '@/i18n';
 import { installTarget } from '@/lib/install';
@@ -52,6 +52,7 @@ export function WorkerOnboarding() {
   // When the home city changes, the chip that was auto-added for the old one follows it.
   const autoAdded = useRef<string | null>(null);
 
+  if (meta.isError) return <ErrorView message={meta.error.message} onRetry={() => void meta.refetch()} />;
   if (!meta.data) return <Loading />;
 
   const onHomeCity = (c: string | null) => {

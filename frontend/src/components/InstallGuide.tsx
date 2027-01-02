@@ -152,11 +152,27 @@ function stepsFor(browser: PhoneBrowser, PICTURES: ReturnType<typeof pictures>):
 }
 
 /** Numbered, picture-led steps for adding the site to the phone's Home Screen. */
-export function InstallGuide({ browser }: { browser: PhoneBrowser }) {
+export function InstallGuide({
+  browser,
+  oneTapButton,
+}: {
+  browser: PhoneBrowser;
+  /** Android with a one-tap install offer: the live "Install Kaam" button, shown as step 1. */
+  oneTapButton?: React.ReactNode;
+}) {
   const { t } = useI18n();
+  const PICTURES = pictures(t('common.or'));
+  const steps: Step[] =
+    browser === 'android' && oneTapButton
+      ? [
+          { title: 'install.oneTapStep', picture: oneTapButton },
+          { title: 'install.android.tapInstall', picture: PICTURES.install },
+          { title: 'install.openApp', picture: PICTURES.app },
+        ]
+      : stepsFor(browser, PICTURES);
   return (
     <View style={s.list} testID="install-guide">
-      {stepsFor(browser, pictures(t('common.or'))).map((step, i) => (
+      {steps.map((step, i) => (
         <View key={step.title} style={s.step}>
           <View style={s.number}>
             <Text style={s.numberText}>{i + 1}</Text>

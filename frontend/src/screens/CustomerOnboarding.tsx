@@ -10,7 +10,7 @@ import { ChipGroup, ChipRadio } from '@/components/Chip';
 import { CityInput } from '@/components/CityInput';
 import { NotificationsStep, useAskPushInOnboarding } from '@/components/NotificationsStep';
 import { TagPicker } from '@/components/TagPicker';
-import { Field, Input, Loading } from '@/components/ui';
+import { ErrorView, Field, Input, Loading } from '@/components/ui';
 import { ChoiceList, WizardStep } from '@/components/Wizard';
 import { useI18n } from '@/i18n';
 import { installTarget } from '@/lib/install';
@@ -49,6 +49,7 @@ export function CustomerOnboarding() {
   const [description, setDescription] = useState('');
   const [error, setError] = useState<string | null>(null);
 
+  if (meta.isError) return <ErrorView message={meta.error.message} onRetry={() => void meta.refetch()} />;
   if (!meta.data) return <Loading />;
 
   const next = () => {

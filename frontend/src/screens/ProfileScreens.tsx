@@ -23,7 +23,7 @@ import { AppLanguageToggle } from '@/components/AppLanguageToggle';
 import { ChipGroup, ChipRadio } from '@/components/Chip';
 import { CityInput, CityMultiInput, sameCityName } from '@/components/CityInput';
 import { TagPicker } from '@/components/TagPicker';
-import { Button, Field, InlineMessage, Input, Loading, Row, Screen, Section, Toggle } from '@/components/ui';
+import { Button, ErrorView, Field, InlineMessage, Input, Loading, Row, Screen, Section, Toggle } from '@/components/ui';
 import { useI18n } from '@/i18n';
 import { MediaSection } from '@/screens/MediaSection';
 import { spacing } from '@/theme';
@@ -44,7 +44,12 @@ export function WorkerProfileScreen() {
   const { t } = useI18n();
   const profile = useMyWorkerProfile();
   const meta = useMeta();
-  if (profile.isPending || !meta.data || !profile.data) return <Loading />;
+  // A failed load used to leave this spinning forever; show the error with Retry instead.
+  if (profile.isError || meta.isError) {
+    const err = profile.error ?? meta.error;
+    return <ErrorView message={err?.message ?? ''} onRetry={() => void Promise.all([profile.refetch(), meta.refetch()])} />;
+  }
+  if (!meta.data || !profile.data) return <Loading />;
   return (
     <Screen title={t('profile.title')} subtitle={t('profile.workerIntro')} right={<AppLanguageToggle />}>
       <WorkerForm initial={profile.data} allTags={meta.data.tags} />
@@ -119,8 +124,6 @@ function WorkerForm({ initial, allTags }: { initial: WorkerProfile; allTags: str
 
   return (
     <>
-      {error ? <InlineMessage message={error} /> : null}
-      {saved ? <InlineMessage message={t('profile.saved')} tone="success" /> : null}
       <Field label={t('onb.w.name')}>
         <Input value={name} onChangeText={setName} />
       </Field>
@@ -153,7 +156,12 @@ function WorkerForm({ initial, allTags }: { initial: WorkerProfile; allTags: str
         </View>
       </Row>
       <Toggle label={t('profile.visible')} value={visible} onChange={setVisible} />
-      <Button title={t('common.save')} onPress={submit} loading={upsert.isPending} style={{ marginTop: spacing.md }} />
+      {/* Next to Save, where the person is looking; the form is long. */}
+      <View style={{ marginTop: spacing.md }}>
+        {error ? <InlineMessage message={error} /> : null}
+        {saved ? <InlineMessage message={t('profile.saved')} tone="success" /> : null}
+      </View>
+      <Button title={t('common.save')} onPress={submit} loading={upsert.isPending} />
     </>
   );
 }
@@ -164,7 +172,12 @@ export function CustomerProfileScreen() {
   const { t } = useI18n();
   const profile = useMyCustomerProfile();
   const meta = useMeta();
-  if (profile.isPending || !meta.data || !profile.data) return <Loading />;
+  // A failed load used to leave this spinning forever; show the error with Retry instead.
+  if (profile.isError || meta.isError) {
+    const err = profile.error ?? meta.error;
+    return <ErrorView message={err?.message ?? ''} onRetry={() => void Promise.all([profile.refetch(), meta.refetch()])} />;
+  }
+  if (!meta.data || !profile.data) return <Loading />;
   return (
     <Screen title={t('profile.title')} subtitle={t('profile.customerIntro')} right={<AppLanguageToggle />}>
       <CustomerForm initial={profile.data} allTags={meta.data.tags} />
@@ -225,8 +238,6 @@ function CustomerForm({ initial, allTags }: { initial: CustomerProfile; allTags:
 
   return (
     <>
-      {error ? <InlineMessage message={error} /> : null}
-      {saved ? <InlineMessage message={t('profile.saved')} tone="success" /> : null}
       <Field label={t('onb.c.name')}>
         <Input value={name} onChangeText={setName} />
       </Field>
@@ -257,7 +268,12 @@ function CustomerForm({ initial, allTags }: { initial: CustomerProfile; allTags:
         <Input value={description} onChangeText={setDescription} multiline placeholder={t('onb.c.descPlaceholder')} />
       </Field>
       <Toggle label={t('profile.active')} value={active} onChange={setActive} />
-      <Button title={t('common.save')} onPress={submit} loading={upsert.isPending} style={{ marginTop: spacing.md }} />
+      {/* Next to Save, where the person is looking; the form is long. */}
+      <View style={{ marginTop: spacing.md }}>
+        {error ? <InlineMessage message={error} /> : null}
+        {saved ? <InlineMessage message={t('profile.saved')} tone="success" /> : null}
+      </View>
+      <Button title={t('common.save')} onPress={submit} loading={upsert.isPending} />
     </>
   );
 }

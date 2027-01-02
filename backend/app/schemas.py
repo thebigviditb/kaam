@@ -92,6 +92,8 @@ class UserCreate(BaseModel):
 
 
 class UserUpdate(BaseModel):
+    # Only until onboarding is done (no profile yet); see update_me.
+    role: Role | None = None
     phone: str | None = Field(default=None, min_length=7, max_length=32)
     preferred_language: Language | None = None
     hinglish_display: HinglishDisplay | None = None

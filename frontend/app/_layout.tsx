@@ -100,6 +100,8 @@ function Gate() {
     }
     const role = me.data.role;
     if (!me.data.onboarded) {
+      // Back from onboarding step 1 reopens the worker/household choice, which can still change.
+      if (group === '(auth)' && leaf === 'choose-role') return;
       if (!(group === '(onboarding)' && leaf === role)) {
         router.replace(role === 'worker' ? '/(onboarding)/worker' : '/(onboarding)/customer');
       }

@@ -36,6 +36,8 @@ async function copyToClipboard(value: string): Promise<boolean> {
  * Web: the native share sheet (iOS Safari / home-screen app) when available, otherwise
  * WhatsApp in a new tab plus the link on the clipboard. Native: the OS share sheet.
  * Returns 'whatsapp' when the caller should tell the user the link was copied.
+ * The link is only in the text, never also passed as `url`: Messages and others append the
+ * `url` to the text, so the recipient got the link twice.
  */
 export async function shareKaam(args: { role: Role; lang: Language; referralCode: string }): Promise<ShareResult> {
   const { text, link } = shareMessage(args);
@@ -43,7 +45,7 @@ export async function shareKaam(args: { role: Role; lang: Language; referralCode
     const nav = typeof navigator !== 'undefined' ? navigator : undefined;
     if (nav?.share) {
       try {
-        await nav.share({ title: 'Kaam', text, url: link });
+        await nav.share({ title: 'Kaam', text });
         return 'shared';
       } catch (e) {
         // AbortError = user closed the sheet; anything else falls back below.
@@ -56,6 +58,6 @@ export async function shareKaam(args: { role: Role; lang: Language; referralCode
     }
     return 'whatsapp';
   }
-  const res = await Share.share(Platform.OS === 'ios' ? { message: text, url: link } : { message: text });
+  const res = await Share.share({ message: text });
   return res.action === Share.dismissedAction ? 'cancelled' : 'shared';
 }

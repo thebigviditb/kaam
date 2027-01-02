@@ -74,6 +74,11 @@ def register_me(
 def update_me(
     body: UserUpdate, user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ):
+    if body.role is not None and body.role != user.role:
+        # Switching worker <-> household is allowed until a profile exists for either role.
+        if user.worker_profile is not None or user.customer_profile is not None:
+            raise HTTPException(status.HTTP_409_CONFLICT, "role can only change before onboarding")
+        user.role = body.role
     if body.phone is not None:
         user.phone = body.phone
     if body.preferred_language is not None:

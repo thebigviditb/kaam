@@ -33,6 +33,18 @@ def test_update_language(client, customer):
     assert r.json()["preferred_language"] == "hi"
 
 
+def test_role_switch_before_onboarding(client):
+    client.post("/me", json={"role": "worker", "phone": "+15551234567"}, headers=WORKER)
+    r = client.put("/me", json={"role": "customer"}, headers=WORKER)
+    assert r.status_code == 200 and r.json()["role"] == "customer"
+    assert client.put("/me", json={"role": "worker"}, headers=WORKER).json()["role"] == "worker"
+
+
+def test_role_locked_after_onboarding(client, customer):
+    assert client.put("/me", json={"role": "worker"}, headers=CUSTOMER).status_code == 409
+    assert client.get("/me", headers=CUSTOMER).json()["role"] == "customer"
+
+
 def test_meta(client):
     m = client.get("/meta").json()
     assert "cooking" in m["tags"] and "other" in m["tags"]

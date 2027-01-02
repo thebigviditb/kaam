@@ -374,6 +374,8 @@ export const hi: Table = {
     dishes: 'बर्तन',
     ironing: 'इस्त्री',
     grocery: 'किराना',
+    childcare: 'बच्चों की देखभाल',
+    eldercare: 'बुज़ुर्गों की देखभाल',
     other: 'अन्य',
   },
   payTypes: {

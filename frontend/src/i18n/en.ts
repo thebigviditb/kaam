@@ -359,6 +359,8 @@ export const en = {
     dishes: 'Dishes',
     ironing: 'Ironing',
     grocery: 'Grocery',
+    childcare: 'Child care',
+    eldercare: 'Elder care',
     other: 'Other',
   },
   payTypes: {

@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session, joinedload
 
 from app import storage
+from app.blocks import hidden_ids, is_blocked
 from app.db import get_db
 from app.deps import get_current_user, require_customer, require_worker
 from app.matching import filter_lists, match_level, match_score, rank
@@ -143,6 +144,8 @@ def list_workers(
         like = f"%{q}%"
         query = query.filter(WorkerProfile.display_name.ilike(like) | WorkerProfile.bio.ilike(like))
     rows = filter_lists(query.order_by(WorkerProfile.updated_at.desc()).all(), tags, days, times)
+    hidden = hidden_ids(db, user.id)
+    rows = [r for r in rows if r.user_id not in hidden]
     if city:
         rows = [r for r in rows if city in (r.work_cities or []) or r.city == city]
     conns = _connections_for(db, user)
@@ -161,6 +164,8 @@ def matching_workers(user: User = Depends(require_customer), db: Session = Depen
         .filter(WorkerProfile.is_visible.is_(True))
         .all()
     )
+    hidden = hidden_ids(db, user.id)
+    rows = [r for r in rows if r.user_id not in hidden]
     conns = _connections_for(db, user)
     ranked = rank((r, need, r) for r in rows)
     return [worker_out(r, user, conns.get(r.user_id)) for _, _, r in ranked]
@@ -169,6 +174,8 @@ def matching_workers(user: User = Depends(require_customer), db: Session = Depen
 @router.get("/workers/{user_id}", response_model=WorkerProfileOut)
 def get_worker(user_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     p = db.get(WorkerProfile, user_id)
+    if p is not None and p.user_id != user.id and is_blocked(db, user.id, p.user_id):
+        p = None
     if p is None or (not p.is_visible and p.user_id != user.id):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "worker not found")
     c = connection_between(db, user.id, user_id) if user.role == "customer" else None
@@ -233,6 +240,8 @@ def list_customers(
             CustomerProfile.display_name.ilike(like) | CustomerProfile.description.ilike(like)
         )
     rows = filter_lists(query.order_by(CustomerProfile.updated_at.desc()).all(), tags, days, times)
+    hidden = hidden_ids(db, user.id)
+    rows = [r for r in rows if r.user_id not in hidden]
     conns = _connections_for(db, user)
     return [customer_out(r, user, conns.get(r.user_id)) for r in rows[offset : offset + limit]]
 
@@ -252,6 +261,8 @@ def matching_customers(user: User = Depends(require_worker), db: Session = Depen
         .filter(CustomerProfile.is_active.is_(True))
         .all()
     )
+    hidden = hidden_ids(db, user.id)
+    rows = [r for r in rows if r.user_id not in hidden]
     conns = _connections_for(db, user)
     ranked = rank((me, r, r) for r in rows)
     return [customer_out(r, user, conns.get(r.user_id)) for _, _, r in ranked]
@@ -262,6 +273,8 @@ def get_customer(
     user_id: str, user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ):
     p = db.get(CustomerProfile, user_id)
+    if p is not None and p.user_id != user.id and is_blocked(db, user.id, p.user_id):
+        p = None
     if p is None or (not p.is_active and p.user_id != user.id):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "customer not found")
     c = connection_between(db, user_id, user.id) if user.role == "worker" else None

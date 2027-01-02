@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from app import storage
 from app.config import get_settings
 from app.models import (
+    Block,
     Connection,
     Feedback,
     Message,
@@ -98,6 +99,9 @@ def delete_app_data(db: Session, user: User) -> None:
         synchronize_session=False
     )
     db.query(NativePushToken).filter(NativePushToken.user_id == user.id).delete(
+        synchronize_session=False
+    )
+    db.query(Block).filter((Block.blocker_id == user.id) | (Block.blocked_id == user.id)).delete(
         synchronize_session=False
     )
     db.query(User).filter(User.referred_by_id == user.id).update(

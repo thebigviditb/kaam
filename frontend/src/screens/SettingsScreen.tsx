@@ -13,6 +13,7 @@ import { LanguageToggle } from '@/components/LanguageToggle';
 import { AppLanguageToggle } from '@/components/AppLanguageToggle';
 import { NotificationsCard } from '@/components/NotificationsCard';
 import { ShareButton } from '@/components/ShareButton';
+import { BlockedPeopleCard } from '@/components/BlockUser';
 import { confirm } from '@/components/notify';
 import { Button, Card, Divider, Screen, Section } from '@/components/ui';
 import { useI18n } from '@/i18n';
@@ -82,6 +83,7 @@ export function SettingsScreen() {
           </View>
         ) : null}
       </Section>
+      <BlockedPeopleCard style={{ marginTop: spacing.lg }} />
       <Section title={t('settings.account')}>
         <Card>
           <View style={s.row}>

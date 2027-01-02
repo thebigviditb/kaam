@@ -230,6 +230,10 @@ export type ReportCreate = {
 
 export type ReportOut = { id: string; created_at: string };
 
+// ---- blocking ----
+
+export type BlockedUser = { user_id: string; display_name: string; created_at: string };
+
 // ---- feedback ----
 
 export type FeedbackCategory = 'bug' | 'idea' | 'other';

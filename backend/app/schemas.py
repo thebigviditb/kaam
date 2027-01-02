@@ -330,3 +330,13 @@ class NativePushTokenIn(BaseModel):
 
 class NativePushTokenRef(BaseModel):
     token: str = Field(min_length=10, max_length=255)
+
+
+class BlockIn(BaseModel):
+    user_id: str = Field(min_length=1, max_length=36)
+
+
+class BlockedUserOut(BaseModel):
+    user_id: str
+    display_name: str
+    created_at: datetime

@@ -33,6 +33,13 @@
       "expo-image",
       "expo-video",
       [
+        "expo-notifications",
+        {
+          "icon": "./assets/android-icon-monochrome.png",
+          "color": "#C2410C"
+        }
+      ],
+      [
         "expo-image-picker",
         {
           "photosPermission": "Kaam uses your photos and videos to show your work on your profile."

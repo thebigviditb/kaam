@@ -5,11 +5,21 @@ import { Platform } from 'react-native';
 import { api } from '@/api/api';
 import type { Role } from '@/api/types';
 import { config } from '@/config';
+import {
+  disableNative,
+  enableNative,
+  nativePermission,
+  nativeSubscribed,
+  nativeSupported,
+  setupNativeNotifications,
+  syncNative,
+} from '@/lib/nativePush';
 
 /**
  * Web push for the PWA. The service worker (public/sw.js) shows the notification; this
  * module owns permission, the PushManager subscription and its registration with the API.
- * Everything here is a no-op off web or where the browser lacks the APIs.
+ * In the installed iPhone/Android app the same functions hand off to nativePush (Expo push
+ * tokens), so callers never branch on platform.
  */
 
 const SW_URL = '/sw.js';
@@ -21,6 +31,7 @@ export type PushPermission = 'default' | 'granted' | 'denied' | 'unsupported';
 const isWeb = Platform.OS === 'web' && typeof window !== 'undefined';
 
 export function isPushSupported(): boolean {
+  if (!isWeb) return nativeSupported;
   return (
     isWeb &&
     typeof navigator !== 'undefined' &&
@@ -53,7 +64,11 @@ export function isAndroid(): boolean {
   return /Android/i.test(navigator.userAgent || '');
 }
 
+/** Native permission is read asynchronously; status.refresh() keeps this copy current. */
+let nativePerm: PushPermission = 'default';
+
 export function getPermission(): PushPermission {
+  if (!isWeb) return nativeSupported ? nativePerm : 'unsupported';
   if (!isPushSupported()) return 'unsupported';
   return Notification.permission;
 }
@@ -110,6 +125,10 @@ function subscriptionBody(sub: PushSubscription) {
  */
 export async function enablePush(): Promise<PushPermission> {
   if (!isPushSupported()) return 'unsupported';
+  if (!isWeb) {
+    const p = await enableNative().finally(() => status.refresh());
+    return p;
+  }
   const reg = (await registerServiceWorker()) ?? (await navigator.serviceWorker.ready);
   const permission = await Notification.requestPermission();
   if (permission !== 'granted') {
@@ -137,6 +156,8 @@ export async function enablePush(): Promise<PushPermission> {
 export function requestPushOnGesture(): void {
   try {
     if (!isPushSupported()) return;
+    // The phone app asks in its own onboarding step (and Settings), never mid-login.
+    if (!isWeb) return;
     if (getPermission() !== 'default') return;
     if (isIOS() && !isStandalone()) return;
     void enablePush().catch(() => undefined);
@@ -147,6 +168,11 @@ export function requestPushOnGesture(): void {
 
 /** Unsubscribe this browser and drop the server-side subscription. Never throws. */
 export async function disablePush(): Promise<void> {
+  if (!isWeb) {
+    await disableNative();
+    await status.refresh();
+    return;
+  }
   const sub = await getSubscription();
   if (!sub) return;
   const endpoint = sub.endpoint;
@@ -169,6 +195,7 @@ export async function disablePush(): Promise<void> {
  * on the same device must claim the endpoint). Never throws.
  */
 export async function syncPushSubscription(): Promise<void> {
+  if (!isWeb) return syncNative();
   if (getPermission() !== 'granted') return;
   const sub = await getSubscription();
   if (!sub) return;
@@ -196,6 +223,17 @@ const listeners = new Set<() => void>();
 const status = {
   get: () => current,
   async refresh() {
+    if (!isWeb) {
+      nativePerm = nativeSupported ? await nativePermission() : 'unsupported';
+      current = {
+        supported: nativeSupported,
+        permission: nativePerm,
+        subscribed: nativeSupported && (await nativeSubscribed()),
+        ready: true,
+      };
+      listeners.forEach((l) => l());
+      return;
+    }
     const sub = await getSubscription();
     current = {
       supported: isPushSupported(),
@@ -222,6 +260,11 @@ export function usePushStatus(): PushStatus {
   return s;
 }
 
+/** Re-read permission and subscription, e.g. after the person returns from phone settings. */
+export function refreshPushStatus(): Promise<void> {
+  return status.refresh();
+}
+
 /** Whether the one-time "turn on notifications" banner may show, and its dismiss action. */
 export function usePushPrompt(): { show: boolean; dismiss: () => void } {
   const s = usePushStatus();
@@ -244,7 +287,7 @@ export function usePushPrompt(): { show: boolean; dismiss: () => void } {
     s.ready &&
     s.permission === 'default' &&
     !s.subscribed &&
-    (isStandalone() || isAndroid());
+    (!isWeb || isStandalone() || isAndroid());
   return { show, dismiss };
 }
 
@@ -264,7 +307,10 @@ function setPendingOpen(url: string | null) {
  * the worker into an already open window.
  */
 export function capturePushOpenFromUrl(): void {
-  if (!isWeb) return;
+  if (!isWeb) {
+    setupNativeNotifications(setPendingOpen);
+    return;
+  }
   try {
     const url = new URL(window.location.href);
     const open = url.searchParams.get('open');

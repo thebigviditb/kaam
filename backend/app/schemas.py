@@ -318,3 +318,12 @@ class PushSubscriptionIn(BaseModel):
 
 class PushUnsubscribe(BaseModel):
     endpoint: str = Field(min_length=10, max_length=2000)
+
+
+class NativePushTokenIn(BaseModel):
+    token: str = Field(min_length=10, max_length=255, pattern=r"^Expo(nent)?PushToken\[.+\]$")
+    platform: Literal["ios", "android"]
+
+
+class NativePushTokenRef(BaseModel):
+    token: str = Field(min_length=10, max_length=255)

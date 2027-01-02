@@ -34,6 +34,16 @@ export function isApiError(e: unknown, status?: number): e is ApiError {
   return e instanceof ApiError && (status === undefined || e.status === status);
 }
 
+/**
+ * Query retry policy. A 4xx (404 "no profile yet", 403, 422…) will not change on a retry, so
+ * show it straight away. Network failures and 5xx (e.g. the API waking from a cold start) get
+ * two quick retries before the screen shows an error with a Retry button.
+ */
+export function shouldRetry(failureCount: number, e: Error): boolean {
+  if (e instanceof ApiError && e.status >= 400 && e.status < 500) return false;
+  return failureCount < 2;
+}
+
 export function errorMessage(e: unknown): string {
   if (e instanceof Error) return e.message;
   return String(e);

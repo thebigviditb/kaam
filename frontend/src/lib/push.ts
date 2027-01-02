@@ -260,6 +260,11 @@ export function usePushStatus(): PushStatus {
   return s;
 }
 
+/** Re-read permission and subscription, e.g. after the person returns from phone settings. */
+export function refreshPushStatus(): Promise<void> {
+  return status.refresh();
+}
+
 /** Whether the one-time "turn on notifications" banner may show, and its dismiss action. */
 export function usePushPrompt(): { show: boolean; dismiss: () => void } {
   const s = usePushStatus();

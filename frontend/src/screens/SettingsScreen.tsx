@@ -5,10 +5,12 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { useMe, useRestoreMe, useUpdateMe } from '@/api/hooks';
 import { useAuth } from '@/auth/AuthContext';
+import { HomeScreenCard } from '@/components/AddToHomeScreen';
 import { DeleteAccountModal } from '@/components/DeleteAccountModal';
 import { FeedbackModal } from '@/components/FeedbackModal';
 import { HinglishDisplayToggle } from '@/components/HinglishDisplayToggle';
 import { LanguageToggle } from '@/components/LanguageToggle';
+import { AppLanguageToggle } from '@/components/AppLanguageToggle';
 import { NotificationsCard } from '@/components/NotificationsCard';
 import { ShareButton } from '@/components/ShareButton';
 import { BlockedPeopleCard } from '@/components/BlockUser';
@@ -53,8 +55,9 @@ export function SettingsScreen() {
 
   const email = me.data?.email ?? auth.email;
   return (
-    <Screen title={t('settings.title')}>
+    <Screen title={t('settings.title')} right={<AppLanguageToggle />}>
       <NotificationsCard style={s.shareCard} />
+      <HomeScreenCard style={s.shareCard} />
       <Card style={s.shareCard}>
         <Text style={text.h3}>{t('share.title')}</Text>
         <Text style={text.muted}>{t('share.hint')}</Text>

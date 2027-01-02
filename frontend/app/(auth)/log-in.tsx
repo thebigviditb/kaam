@@ -36,6 +36,7 @@ function CognitoLogin() {
   };
 
   const sendCode = async () => {
+    if (busy) return;
     setError(null);
     setInfo(null);
     if (!isValidUSPhone(digits)) return setError(t('auth.invalidPhone'));
@@ -66,6 +67,7 @@ function CognitoLogin() {
   };
 
   const verify = async () => {
+    if (busy) return; // Enter and the button can both fire
     setError(null);
     if (!code.trim()) return setError(t('auth.codeRequired'));
     setBusy(true);

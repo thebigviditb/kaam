@@ -1,9 +1,10 @@
 import { useLocalSearchParams } from 'expo-router';
 import React, { useState } from 'react';
-import { Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { isApiError } from '@/api/client';
 import { useCustomer, useWorker } from '@/api/hooks';
+import { AppLanguageToggle } from '@/components/AppLanguageToggle';
 import { Back } from '@/components/Back';
 import { BlockLink } from '@/components/BlockUser';
 import { formatCities, formatPay, formatSchedule, MatchScore, TagRow } from '@/components/cards';
@@ -23,7 +24,10 @@ export function CustomerDetail() {
 
   return (
     <Screen>
-      <Back fallback="/(worker)/matches" />
+      <View style={ds.topRow}>
+        <Back fallback="/(worker)/matches" />
+        <AppLanguageToggle />
+      </View>
       {q.isPending ? (
         <Loading />
       ) : q.isError ? (
@@ -88,7 +92,10 @@ export function WorkerDetail() {
 
   return (
     <Screen>
-      <Back fallback="/(customer)/matches" />
+      <View style={ds.topRow}>
+        <Back fallback="/(customer)/matches" />
+        <AppLanguageToggle />
+      </View>
       {q.isPending ? (
         <Loading />
       ) : q.isError ? (
@@ -137,3 +144,8 @@ export function WorkerDetail() {
     </Screen>
   );
 }
+
+const ds = StyleSheet.create({
+  // Back keeps its own bottom margin; the switch sits level with it on the right.
+  topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
+});

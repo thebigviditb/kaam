@@ -5,13 +5,13 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { useMe, useRestoreMe, useUpdateMe } from '@/api/hooks';
 import { useAuth } from '@/auth/AuthContext';
-import { BlockedPeopleCard } from '@/components/BlockUser';
 import { DeleteAccountModal } from '@/components/DeleteAccountModal';
 import { FeedbackModal } from '@/components/FeedbackModal';
 import { HinglishDisplayToggle } from '@/components/HinglishDisplayToggle';
 import { LanguageToggle } from '@/components/LanguageToggle';
 import { NotificationsCard } from '@/components/NotificationsCard';
 import { ShareButton } from '@/components/ShareButton';
+import { BlockedPeopleCard } from '@/components/BlockUser';
 import { confirm } from '@/components/notify';
 import { Button, Card, Divider, Screen, Section } from '@/components/ui';
 import { useI18n } from '@/i18n';

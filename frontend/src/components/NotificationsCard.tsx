@@ -1,14 +1,19 @@
-import React, { useRef, useState } from 'react';
-import { StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { AppState, Linking, Platform, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 
-import { Card, InlineMessage, Toggle } from '@/components/ui';
+import { Button, Card, InlineMessage, Toggle } from '@/components/ui';
 import { useI18n } from '@/i18n';
-import { disablePush, enablePush, isIOS, isStandalone, usePushStatus } from '@/lib/push';
+import { disablePush, enablePush, isIOS, isStandalone, refreshPushStatus, usePushStatus } from '@/lib/push';
 import { spacing, text } from '@/theme';
 
+const isNative = Platform.OS !== 'web';
+
 /**
- * Settings card for web push. Renders nothing where push can't work at all; on iPhone
- * Safari (not installed) explains the Home Screen step instead of showing a toggle.
+ * Settings card: turn message notifications on or off for this phone or browser.
+ * - iPhone/Android app: the toggle registers or removes this phone. If notifications were
+ *   refused, only the phone's own settings can allow them again, so it links there.
+ * - Web: renders nothing where push can't work; on iPhone Safari (not installed) it explains
+ *   the Home Screen step instead of showing a toggle.
  */
 export function NotificationsCard({ style }: { style?: ViewStyle }) {
   const { t } = useI18n();
@@ -18,7 +23,15 @@ export function NotificationsCard({ style }: { style?: ViewStyle }) {
   const inFlight = useRef(false);
   const [error, setError] = useState<string | null>(null);
 
-  const iosBrowser = isIOS() && !isStandalone();
+  // Coming back from phone or browser settings: show what was changed there.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') void refreshPushStatus();
+    });
+    return () => sub.remove();
+  }, []);
+
+  const iosBrowser = !isNative && isIOS() && !isStandalone();
   if (!status.supported && !iosBrowser) return null;
 
   const onChange = async (on: boolean) => {
@@ -29,7 +42,7 @@ export function NotificationsCard({ style }: { style?: ViewStyle }) {
     try {
       if (on) {
         const result = await enablePush();
-        if (result !== 'granted') setError(t(result === 'denied' ? 'push.blocked' : 'push.error'));
+        if (result !== 'granted' && result !== 'denied') setError(t('push.error'));
       } else {
         await disablePush();
       }
@@ -49,7 +62,19 @@ export function NotificationsCard({ style }: { style?: ViewStyle }) {
       {iosBrowser ? (
         <Text style={text.muted}>{t('push.iosHint')}</Text>
       ) : status.permission === 'denied' ? (
-        <Text style={text.muted}>{t('push.blocked')}</Text>
+        isNative ? (
+          <>
+            <Text style={text.muted}>{t('push.blockedPhone')}</Text>
+            <Button
+              title={t('push.openSettings')}
+              variant="ghost"
+              small
+              onPress={() => void Linking.openSettings().catch(() => undefined)}
+            />
+          </>
+        ) : (
+          <Text style={text.muted}>{t('push.blocked')}</Text>
+        )
       ) : (
         <View style={busy && { opacity: 0.6 }}>
           <Toggle label={t('push.toggle')} value={status.subscribed} onChange={(v) => void onChange(v)} />

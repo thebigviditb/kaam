@@ -323,6 +323,8 @@ export const hi: Table = {
     'push.toggle': 'नए संदेश आने पर मुझे बताएँ',
     'push.iosHint': 'iPhone पर सूचनाएँ पाने के लिए पहले Kaam को अपनी होम स्क्रीन पर जोड़ें (शेयर बटन, फिर Add to Home Screen)।',
     'push.blocked': 'आपके ब्राउज़र की सेटिंग में सूचनाएँ बंद हैं।',
+    'push.blockedPhone': 'आपके फ़ोन की सेटिंग में Kaam की सूचनाएँ बंद हैं।',
+    'push.openSettings': 'फ़ोन की सेटिंग खोलें',
     'push.error': 'सूचनाएँ चालू नहीं हो सकीं। कृपया फिर से कोशिश करें।',
     'push.prompt': 'कोई आपको संदेश भेजे तो सूचना पाएँ।',
     'push.turnOn': 'चालू करें',

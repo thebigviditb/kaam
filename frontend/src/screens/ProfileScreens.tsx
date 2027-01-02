@@ -19,6 +19,7 @@ import {
   type StartTiming,
   type WorkerProfile,
 } from '@/api/types';
+import { AppLanguageToggle } from '@/components/AppLanguageToggle';
 import { ChipGroup, ChipRadio } from '@/components/Chip';
 import { CityInput, CityMultiInput, sameCityName } from '@/components/CityInput';
 import { TagPicker } from '@/components/TagPicker';
@@ -45,7 +46,7 @@ export function WorkerProfileScreen() {
   const meta = useMeta();
   if (profile.isPending || !meta.data || !profile.data) return <Loading />;
   return (
-    <Screen title={t('profile.title')} subtitle={t('profile.workerIntro')}>
+    <Screen title={t('profile.title')} subtitle={t('profile.workerIntro')} right={<AppLanguageToggle />}>
       <WorkerForm initial={profile.data} allTags={meta.data.tags} />
       <Section title={t('profile.media')}>
         <MediaSection />
@@ -165,7 +166,7 @@ export function CustomerProfileScreen() {
   const meta = useMeta();
   if (profile.isPending || !meta.data || !profile.data) return <Loading />;
   return (
-    <Screen title={t('profile.title')} subtitle={t('profile.customerIntro')}>
+    <Screen title={t('profile.title')} subtitle={t('profile.customerIntro')} right={<AppLanguageToggle />}>
       <CustomerForm initial={profile.data} allTags={meta.data.tags} />
       <Section title={t('profile.workMedia')}>
         <MediaSection hint={t('profile.workMediaHint')} />

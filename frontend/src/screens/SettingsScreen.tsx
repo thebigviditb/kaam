@@ -9,6 +9,7 @@ import { DeleteAccountModal } from '@/components/DeleteAccountModal';
 import { FeedbackModal } from '@/components/FeedbackModal';
 import { HinglishDisplayToggle } from '@/components/HinglishDisplayToggle';
 import { LanguageToggle } from '@/components/LanguageToggle';
+import { AppLanguageToggle } from '@/components/AppLanguageToggle';
 import { NotificationsCard } from '@/components/NotificationsCard';
 import { ShareButton } from '@/components/ShareButton';
 import { confirm } from '@/components/notify';
@@ -52,7 +53,7 @@ export function SettingsScreen() {
 
   const email = me.data?.email ?? auth.email;
   return (
-    <Screen title={t('settings.title')}>
+    <Screen title={t('settings.title')} right={<AppLanguageToggle />}>
       <NotificationsCard style={s.shareCard} />
       <Card style={s.shareCard}>
         <Text style={text.h3}>{t('share.title')}</Text>

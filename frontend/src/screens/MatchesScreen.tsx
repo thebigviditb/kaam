@@ -5,6 +5,7 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useMatchingCustomers, useMatchingWorkers, useMyCustomerProfile, useMyWorkerProfile } from '@/api/hooks';
+import { AppLanguageToggle } from '@/components/AppLanguageToggle';
 import { CustomerCard, WorkerCard } from '@/components/cards';
 import { ShareBanner } from '@/components/ShareBanner';
 import { EmptyState, ErrorView, Loading, Screen } from '@/components/ui';
@@ -129,7 +130,7 @@ export function WorkerMatches() {
   const router = useRouter();
   const q = useMatchingCustomers();
   return (
-    <Screen title={t('matches.workerTitle')} subtitle={t('matches.workerHint')}>
+    <Screen title={t('matches.workerTitle')} subtitle={t('matches.workerHint')} right={<AppLanguageToggle />}>
       <RestoredBanner />
       <ShareBanner role="worker" />
       <ProfileBasis />
@@ -162,7 +163,7 @@ export function CustomerMatches() {
   const router = useRouter();
   const q = useMatchingWorkers();
   return (
-    <Screen title={t('matches.customerTitle')} subtitle={t('matches.customerHint')}>
+    <Screen title={t('matches.customerTitle')} subtitle={t('matches.customerHint')} right={<AppLanguageToggle />}>
       <RestoredBanner />
       <ShareBanner role="customer" />
       <CustomerProfileBasis />

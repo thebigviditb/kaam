@@ -39,6 +39,7 @@ export const keys = {
   connectionsList: (lang: Language) => ['connections', 'me', lang] as const,
   /** One chat. Keyed by UI language because `translated_body` depends on it. */
   messages: (connectionId: string, lang: Language) => ['connections', connectionId, 'messages', lang] as const,
+  blocks: ['blocks'] as const,
 };
 
 function useSignedIn() {
@@ -415,6 +416,34 @@ export function useMarkRead(connectionId: string) {
       inFlight.current = false;
     }
   }, [qc, connectionId, lang]);
+}
+
+// ---- blocking ----
+
+export function useBlocks() {
+  const signedIn = useSignedIn();
+  return useQuery({ queryKey: keys.blocks, queryFn: api.listBlocks, enabled: signedIn });
+}
+
+/** Blocking or unblocking changes who appears in matches, profiles and chats: refetch them all. */
+function useRefetchAfterBlock() {
+  const qc = useQueryClient();
+  return () =>
+    Promise.all(
+      [['workers'], ['customers'], keys.connections, keys.blocks].map((queryKey) =>
+        qc.invalidateQueries({ queryKey }),
+      ),
+    );
+}
+
+export function useBlockUser() {
+  const refetch = useRefetchAfterBlock();
+  return useMutation({ mutationFn: (userId: string) => api.blockUser(userId), onSuccess: () => void refetch() });
+}
+
+export function useUnblockUser() {
+  const refetch = useRefetchAfterBlock();
+  return useMutation({ mutationFn: (userId: string) => api.unblockUser(userId), onSuccess: () => void refetch() });
 }
 
 // ---- reports ----

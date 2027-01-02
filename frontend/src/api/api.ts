@@ -1,5 +1,6 @@
 import { isApiError, request } from './client';
 import type {
+  BlockedUser,
   ChatMessage,
   ChatMessageCreate,
   Connection,
@@ -95,6 +96,11 @@ export const api = {
 
   // reports
   createReport: (body: ReportCreate) => request<ReportOut>('POST', '/reports', { body }),
+
+  // blocking (works both ways: neither person sees the other)
+  listBlocks: () => request<BlockedUser[]>('GET', '/blocks'),
+  blockUser: (userId: string) => request<void>('POST', '/blocks', { body: { user_id: userId } }),
+  unblockUser: (userId: string) => request<void>('DELETE', `/blocks/${encodeURIComponent(userId)}`),
 
   // feedback
   sendFeedback: (body: FeedbackCreate) => request<FeedbackOut>('POST', '/feedback', { body }),

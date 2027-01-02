@@ -18,6 +18,7 @@ import { isApiError } from '@/api/client';
 import { useMarkRead, useMe, useMessages, useMyConnections, useSendMessage, useUpdateMe } from '@/api/hooks';
 import type { ChatMessage, Connection, HinglishDisplay, Role } from '@/api/types';
 import { Back } from '@/components/Back';
+import { useBlockFlow } from '@/components/BlockUser';
 import { HinglishDisplayToggle } from '@/components/HinglishDisplayToggle';
 import { ReportModal } from '@/components/ReportModal';
 import { ErrorView, InlineMessage, Loading } from '@/components/ui';
@@ -98,6 +99,7 @@ function ChatRoom({
   const [draft, setDraft] = useState('');
   const [sendError, setSendError] = useState<string | null>(null);
   const [reporting, setReporting] = useState(false);
+  const blockFlow = useBlockFlow();
   // Ids of translated messages the reader has flipped to the original text.
   const [showingOriginal, setShowingOriginal] = useState<Set<string>>(() => new Set());
   const toggleOriginal = useCallback((id: string) => {
@@ -197,6 +199,15 @@ function ChatRoom({
             style={s.iconBtn}
             hitSlop={4}>
             <Ionicons name="flag-outline" size={22} color={colors.muted} />
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('block.button', { name: otherName })}
+            onPress={() => void blockFlow(otherId, otherName)}
+            style={s.iconBtn}
+            hitSlop={4}
+            testID="chat-block">
+            <Ionicons name="ban-outline" size={22} color={colors.muted} />
           </Pressable>
         </View>
         <ReportModal

@@ -6,6 +6,7 @@ import { isApiError } from '@/api/client';
 import { useCustomer, useWorker } from '@/api/hooks';
 import { AppLanguageToggle } from '@/components/AppLanguageToggle';
 import { Back } from '@/components/Back';
+import { BlockLink } from '@/components/BlockUser';
 import { formatCities, formatPay, formatSchedule, MatchScore, TagRow } from '@/components/cards';
 import { MediaGallery } from '@/components/MediaGallery';
 import { ReportLink, ReportModal } from '@/components/ReportModal';
@@ -68,6 +69,7 @@ export function CustomerDetail() {
             <MediaGallery items={q.data.media ?? []} emptyMessage={t('detail.noMedia')} />
           </Section>
           <ReportLink onPress={() => setReporting(true)} />
+          <BlockLink userId={q.data.user_id} name={q.data.display_name} />
           <ReportModal
             visible={reporting}
             onClose={() => setReporting(false)}
@@ -129,6 +131,7 @@ export function WorkerDetail() {
             <MediaGallery items={q.data.media} emptyMessage={t('detail.noMedia')} />
           </Section>
           <ReportLink onPress={() => setReporting(true)} />
+          <BlockLink userId={q.data.user_id} name={q.data.display_name} />
           <ReportModal
             visible={reporting}
             onClose={() => setReporting(false)}

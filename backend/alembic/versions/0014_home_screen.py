@@ -1,12 +1,12 @@
 """users.home_screen_at: first time the account was used from an installed Home Screen app.
 
+Staging path. Skips the column if the production path already added it.
+
 Revision ID: 0014_home_screen
 Revises: 0013_install_pending
 """
 
-import sqlalchemy as sa
-
-from alembic import op
+from app import migration_steps as steps
 
 revision = "0014_home_screen"
 down_revision = "0013_install_pending"
@@ -15,10 +15,8 @@ depends_on = None
 
 
 def upgrade() -> None:
-    with op.batch_alter_table("users") as b:
-        b.add_column(sa.Column("home_screen_at", sa.DateTime(timezone=True), nullable=True))
+    steps.add_home_screen_at()
 
 
 def downgrade() -> None:
-    with op.batch_alter_table("users") as b:
-        b.drop_column("home_screen_at")
+    steps.drop_home_screen_at()

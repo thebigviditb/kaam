@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app import notify
 from app import translate as tr
+from app.blocks import hidden_ids, is_blocked
 from app.db import get_db
 from app.deps import get_current_user
 from app.models import Connection, CustomerProfile, Message, User, WorkerProfile, now
@@ -113,6 +114,9 @@ def create(
             raise HTTPException(status.HTTP_404_NOT_FOUND, "worker not found")
         customer_id, worker_id = user.id, body.worker_id
 
+    if is_blocked(db, customer_id, worker_id):
+        # Same answer as a missing profile: a blocked person can't tell they were blocked.
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "not found")
     if connection_between(db, customer_id, worker_id):
         raise HTTPException(status.HTTP_409_CONFLICT, "already connected")
     c = Connection(
@@ -136,7 +140,8 @@ def mine(
     notify.touch_last_seen(db, user)
     col = Connection.worker_id if user.role == "worker" else Connection.customer_id
     rows = _load(db).filter(col == user.id).order_by(Connection.updated_at.desc()).all()
-    return [_out(c, user, db, lang) for c in rows]
+    hidden = hidden_ids(db, user.id)
+    return [_out(c, user, db, lang) for c in rows if not hidden & {c.worker_id, c.customer_id}]
 
 
 @router.patch("/{connection_id}", response_model=ConnectionOut)
@@ -148,6 +153,8 @@ def decide(
 ):
     c = _load(db).filter(Connection.id == connection_id).one_or_none()
     mine_id = c.worker_id if user.role == "worker" else c.customer_id if c else None
+    if c is not None and is_blocked(db, c.worker_id, c.customer_id):
+        c = None
     if c is None or mine_id != user.id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "connection not found")
     if c.initiated_by == user.role:
@@ -174,6 +181,8 @@ def withdraw(
 
 def _chat_connection(db: Session, connection_id: str, user: User) -> Connection:
     c = db.get(Connection, connection_id)
+    if c is not None and is_blocked(db, c.worker_id, c.customer_id):
+        c = None  # hidden while either has blocked the other; unblocking brings it back
     if c is None or user.id not in (c.worker_id, c.customer_id):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "connection not found")
     if c.status != "accepted":

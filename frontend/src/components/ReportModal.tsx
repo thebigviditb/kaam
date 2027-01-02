@@ -3,9 +3,10 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Select } from './Select';
-import { Button, Field, InlineMessage, Input } from './ui';
+import { Button, Field, InlineMessage, Input, Toggle } from './ui';
 import { errorMessage } from '@/api/client';
 import { useCreateReport, useMeta } from '@/api/hooks';
+import { useBlockFlow } from '@/components/BlockUser';
 import { REPORT_REASONS, type ReportReason } from '@/api/types';
 import { useI18n } from '@/i18n';
 import { colors, maxContentWidth, radius, spacing, text } from '@/theme';
@@ -38,6 +39,8 @@ export function ReportModal({
   const [description, setDescription] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState(false);
+  const [alsoBlock, setAlsoBlock] = useState(false);
+  const blockFlow = useBlockFlow();
 
   const reasons: ReportReason[] = meta.data?.report_reasons?.length ? meta.data.report_reasons : REPORT_REASONS;
 
@@ -46,6 +49,7 @@ export function ReportModal({
     setReason(null);
     setDescription('');
     setError(null);
+    setAlsoBlock(false);
     onClose();
   };
 
@@ -67,8 +71,11 @@ export function ReportModal({
         reason,
         description: desc ? desc.slice(0, MAX_DESCRIPTION) : undefined,
       });
+      const block = alsoBlock;
       close();
-      setToast(true);
+      // Blocking leaves this chat or profile and says so itself; otherwise thank them here.
+      if (block) await blockFlow(reportedUserId, reportedName, { ask: false });
+      else setToast(true);
     } catch (e) {
       setError(errorMessage(e));
     }
@@ -100,6 +107,7 @@ export function ReportModal({
                 placeholder={t('report.descPlaceholder')}
               />
             </Field>
+            <Toggle label={t('report.alsoBlock', { name: reportedName })} value={alsoBlock} onChange={setAlsoBlock} />
             <View style={s.actions}>
               <Button title={t('common.cancel')} variant="ghost" onPress={close} disabled={create.isPending} />
               <Button title={t('report.submit')} onPress={submit} loading={create.isPending} style={{ flex: 1 }} />

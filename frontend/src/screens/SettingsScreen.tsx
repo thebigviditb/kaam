@@ -5,6 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { useMe, useRestoreMe, useUpdateMe } from '@/api/hooks';
 import { useAuth } from '@/auth/AuthContext';
+import { HomeScreenCard } from '@/components/AddToHomeScreen';
 import { DeleteAccountModal } from '@/components/DeleteAccountModal';
 import { FeedbackModal } from '@/components/FeedbackModal';
 import { HinglishDisplayToggle } from '@/components/HinglishDisplayToggle';
@@ -54,6 +55,7 @@ export function SettingsScreen() {
   return (
     <Screen title={t('settings.title')}>
       <NotificationsCard style={s.shareCard} />
+      <HomeScreenCard style={s.shareCard} />
       <Card style={s.shareCard}>
         <Text style={text.h3}>{t('share.title')}</Text>
         <Text style={text.muted}>{t('share.hint')}</Text>

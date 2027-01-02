@@ -1,15 +1,15 @@
 """Push tokens for the installed iPhone/Android app (Expo push tokens).
 
-Revision ID: 0014_native_push
-Revises: 0013_install_pending
+Revision ID: 0015_native_push
+Revises: 0014_home_screen
 """
 
 import sqlalchemy as sa
 
 from alembic import op
 
-revision = "0014_native_push"
-down_revision = "0013_install_pending"
+revision = "0015_native_push"
+down_revision = "0014_home_screen"
 branch_labels = None
 depends_on = None
 

@@ -216,3 +216,15 @@ class PushSubscription(Base):
     auth: Mapped[str] = mapped_column(Text)
     user_agent: Mapped[str | None] = mapped_column(String(255))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class NativePushToken(Base):
+    """An installed iPhone/Android app registered for push (an Expo push token) for one user."""
+
+    __tablename__ = "native_push_tokens"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id"), index=True)
+    token: Mapped[str] = mapped_column(String(255), unique=True)
+    platform: Mapped[str] = mapped_column(String(16))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)

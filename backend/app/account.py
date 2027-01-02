@@ -14,7 +14,16 @@ from sqlalchemy.orm import Session
 
 from app import storage
 from app.config import get_settings
-from app.models import Connection, Feedback, Message, PushSubscription, Report, User, now
+from app.models import (
+    Connection,
+    Feedback,
+    Message,
+    NativePushToken,
+    PushSubscription,
+    Report,
+    User,
+    now,
+)
 
 log = logging.getLogger(__name__)
 
@@ -86,6 +95,9 @@ def delete_app_data(db: Session, user: User) -> None:
     ).delete(synchronize_session=False)
     db.query(Feedback).filter(Feedback.user_id == user.id).delete(synchronize_session=False)
     db.query(PushSubscription).filter(PushSubscription.user_id == user.id).delete(
+        synchronize_session=False
+    )
+    db.query(NativePushToken).filter(NativePushToken.user_id == user.id).delete(
         synchronize_session=False
     )
     db.query(User).filter(User.referred_by_id == user.id).update(

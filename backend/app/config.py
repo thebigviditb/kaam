@@ -28,6 +28,8 @@ class Settings(BaseSettings):
     twilio_account_sid: str = ""
     twilio_auth_token: str = ""
     twilio_from_number: str = ""
+    # Optional: only needed if "enhanced push security" is turned on for the Expo project.
+    expo_access_token: str = ""
     deletion_grace_days: int = 30
     # Staging only: phone numbers whose account is wiped on every fresh login, so the app
     # always starts at "worker or household?" and onboarding. Comma-separated E.164.

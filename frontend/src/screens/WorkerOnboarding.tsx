@@ -8,12 +8,12 @@ import { keys, useMeta, useUpdateMe, useUpsertWorkerProfile } from '@/api/hooks'
 import { DAYS, TIMES, type User } from '@/api/types';
 import { ChipGroup } from '@/components/Chip';
 import { CityInput, CityMultiInput, sameCityName } from '@/components/CityInput';
+import { NotificationsStep, useAskPushInOnboarding } from '@/components/NotificationsStep';
 import { TagPicker } from '@/components/TagPicker';
 import { ErrorView, Field, Input, Loading, Row } from '@/components/ui';
 import { WizardStep } from '@/components/Wizard';
 import { useI18n } from '@/i18n';
 import { installTarget } from '@/lib/install';
-import { requestPushOnGesture } from '@/lib/push';
 import { queueMatchesWelcome } from '@/screens/MatchesScreen';
 import { MediaSection } from '@/screens/MediaSection';
 
@@ -32,7 +32,11 @@ export function WorkerOnboarding() {
   const [step, setStep] = useState(1);
   // In a browser (not the Home Screen app) one more step follows: add Kaam to the Home Screen.
   const [browser] = useState(installTarget);
-  const TOTAL = browser ? 7 : 6;
+  // In the app (or the Home Screen web app) a "turn on notifications" step follows media.
+  // In a browser the install step asks instead, once push can work.
+  const askPush = useAskPushInOnboarding();
+  const PUSH_STEP = 7;
+  const TOTAL = browser ? 7 : askPush || step === PUSH_STEP ? 7 : 6;
   const [name, setName] = useState('');
   const [bio, setBio] = useState('');
   const [tags, setTags] = useState<string[]>([]);
@@ -96,7 +100,6 @@ export function WorkerOnboarding() {
 
   const finish = async () => {
     await queueMatchesWelcome();
-    requestPushOnGesture();
     router.replace('/(worker)/matches');
   };
 
@@ -111,7 +114,11 @@ export function WorkerOnboarding() {
     }
   };
 
+  const afterMedia = browser ? toInstall : askPush ? () => setStep(PUSH_STEP) : finish;
+
   switch (step) {
+    case PUSH_STEP:
+      return <NotificationsStep step={PUSH_STEP} total={TOTAL} onDone={() => void finish()} />;
     case 1:
       return (
         <WizardStep
@@ -231,10 +238,10 @@ export function WorkerOnboarding() {
           title={t('onb.w.mediaTitle')}
           hint={t('onb.w.mediaHint')}
           error={error}
-          onNext={browser ? toInstall : finish}
-          nextLabel={browser ? undefined : t('onb.w.finish')}
+          onNext={afterMedia}
+          nextLabel={browser || askPush ? undefined : t('onb.w.finish')}
           nextLoading={updateMe.isPending}
-          secondary={{ label: t('common.skip'), onPress: browser ? toInstall : finish }}>
+          secondary={{ label: t('common.skip'), onPress: afterMedia }}>
           <MediaSection />
         </WizardStep>
       );

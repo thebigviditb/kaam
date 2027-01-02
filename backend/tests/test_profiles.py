@@ -121,6 +121,16 @@ def test_matching_ranks_by_overlap(client, worker, customer):
     assert [c["match_level"] for c in m] == ["partial"]
 
 
+def test_care_tags(client, worker):
+    r = client.put(
+        "/workers/me",
+        json={**WORKER_PROFILE, "tags": ["childcare", "eldercare"]},
+        headers=WORKER,
+    )
+    assert r.status_code == 200 and r.json()["tags"] == ["childcare", "eldercare"]
+    assert {"childcare", "eldercare"} <= set(client.get("/meta").json()["tags"])
+
+
 def test_phone_hidden_until_connected(client, worker, customer):
     assert client.get("/workers", headers=CUSTOMER).json()[0]["phone"] is None
     assert client.get(f"/customers/{customer['user_id']}", headers=WORKER).json()["phone"] is None

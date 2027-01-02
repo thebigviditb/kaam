@@ -8,6 +8,7 @@ import React, { useCallback, useEffect, useRef } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { shouldRetry } from '@/api/client';
 import { useMe, useRefreshTranslationsOnLangChange, useRestoreMe, useUpdateMe } from '@/api/hooks';
 import { AuthProvider, useAuth } from '@/auth/AuthContext';
 import { ErrorView } from '@/components/ui';
@@ -23,8 +24,17 @@ captureReferralFromUrl();
 // Same for `?open=` (a chat path handed over by the push service worker).
 capturePushOpenFromUrl();
 
+// Coming back to the app (or the browser tab) refreshes anything older than staleTime, so
+// matches and profiles are current without a reload; the Home Screen app has no pull-to-refresh.
 const queryClient = new QueryClient({
-  defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false, staleTime: 15_000 } },
+  defaultOptions: {
+    queries: {
+      retry: shouldRetry,
+      retryDelay: (n) => Math.min(800 * 2 ** n, 4000),
+      refetchOnWindowFocus: true,
+      staleTime: 15_000,
+    },
+  },
 });
 
 export default function RootLayout() {
